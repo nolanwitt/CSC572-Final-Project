@@ -1,9 +1,48 @@
-% Skeleton only: headings, figures, tables and references. No body text.
-% Compile in Overleaf (upload this file with figures/ and tables/).
-% Every reference must be cited in the text, and checked against its source.
+% ============================================================================
+% CSC 572 final report template (IEEE conference, two columns, single spaced)
+%
+% Upload to Overleaf: report.tex, references.bib, and the files in figures/
+% (PDFs) and tables/. Set report.tex as the "Main document".
+% Compiler: pdfLaTeX (Overleaf runs BibTeX automatically)
+%
+% Red [TODO] boxes are writing guidance. Replace each with your own text.
+% To hide all guidance, change \showguidetrue to \showguidefalse.
+%
+% REQUIREMENTS CHECKLIST
+%   [ ] IEEE conference template (this class), 10 to 11 pages
+%   [ ] Introduction, later sections, conclusion, references
+%   [ ] Multiple figures (9 are placed; the guidance suggests 6 to 8)
+%   [ ] Table classifying the key references (Table with label tab:classification)
+%   [ ] Technical depth (formulation, theory, algorithms)
+%   [ ] Appendix: who worked on which part
+%   [ ] Every reference used is cited; everything in your own words
+%   [ ] All source code attached, commented
+%   [ ] PDF and code in one ZIP; PPT slides prepared
+%
+% LENGTH: page targets below add up to 11. Do not change margins, fonts or
+% spacing to fit. If too long, remove figures 6, then 5, then 7.
+% ============================================================================
 \documentclass[conference]{IEEEtran}
-\usepackage{amsmath,amssymb,booktabs,cite,graphicx,url}
+
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,tabularx}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{placeins}   % \FloatBarrier keeps figures near their section
+\usepackage{url}
+\usepackage{xcolor}
+
+% Figures and tables are found whether they sit in figures/ and tables/ or
+% next to this file.
 \graphicspath{{figures/}}
+\makeatletter
+\def\input@path{{tables/}}
+\makeatother
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newif\ifshowguide
+\showguidetrue
+\DeclareRobustCommand{\todo}[1]{\ifshowguide\textcolor{red}{[TODO: #1]}\fi}
 
 \begin{document}
 
@@ -26,28 +65,72 @@ for Team and Roster Composition in Competitive Games and Sports}
 \maketitle
 
 \begin{abstract}
-% TODO
+\todo{150 to 250 words: the problem, what you compared, the data, the main
+findings with one or two numbers, and what they mean. Write this last.}
 \end{abstract}
 
-\section{Introduction}                                    % 1.0 page, Kyle
+\begin{IEEEkeywords}
+integer programming, metaheuristics, estimation error, optimizer's curse,
+roster selection
+\end{IEEEkeywords}
 
-\section{Problem Formulations and Complexity}             % 1.25 pages, Kyle
+% ============================================================================
+\section{Introduction}                                   % 1 page (Kyle)
+\todo{Roster selection as optimization. The objective is estimated, not known.
+The optimizer's curse. Your research question.}
 
+\todo{List your contributions (for example: survey and classification;
+benchmark; noise study; test of the correction under wrong assumptions).}
+
+\todo{One short paragraph on how the paper is organized.}
+
+% ============================================================================
+\section{Problem Formulations and Complexity}            % 1.25 pages (Kyle)
+\todo{Knapsack, set cover and generalized assignment: define each briefly, say
+which domain uses it, and state its complexity with a citation.}
+
+\subsection{The Roster Selection Problem}
+\todo{Introduce the symbols in your own words, then check the model against the
+code.}
+% P: players; P_p: players in position p; C_t: players of club t.
+% k = (2, 5, 5, 3); budget B = 100.0 million.
+\begin{align}
+\max_{x} \quad & \sum_{i \in P} \hat{v}_i x_i \label{eq:objective}\\
+\text{s.t.} \quad
+ & \sum_{i \in P_p} x_i = k_p \quad \forall p, \label{eq:positions}\\
+ & \sum_{i \in P} c_i x_i \le B, \label{eq:budget}\\
+ & \sum_{i \in C_t} x_i \le 3 \quad \forall t, \label{eq:club}\\
+ & x_i \in \{0, 1\} \quad \forall i \in P. \label{eq:binary}
+\end{align}
+
+% ============================================================================
 \section{Literature Review}
-\subsection{Exact Methods}                                % 1.25 pages, Nolan
-\subsection{Heuristic and Stochastic Methods}             % 1.25 pages, Eshwar
-\subsection{Classification and Synthesis}                 % 1.0 page
+\subsection{Exact Methods}                               % 1.25 pages (Nolan)
+\todo{Integer and mixed-integer programming in daily fantasy sports and squad
+selection, including stochastic programming. For each paper: model, how
+uncertainty is handled, what was tested, limitation. Keys: hunter, newell,
+mahoney, sharp, pantuso.}
+
+\subsection{Heuristic and Stochastic Methods}            % 1.25 pages (Eshwar)
+\todo{Game team and deck building, and the robust batting-order heuristic
+(not a metaheuristic). Then the foundations of SA, GA and PSO. Keys: pokemon,
+hearth, runeterra, sokol, kirkpatrick, kennedy, chong, and a GA source.}
+
+\subsection{Classification and Synthesis}                % 1 page (Nolan, all)
+\todo{Discuss Table~\ref{tab:classification}: what patterns appear, what each
+method class trades off, and the gap your experiments address. Cover the
+optimizer's curse (key: smith).}
 
 \begin{table*}[t]
-\caption{TODO}
+\caption{\todo{Classification of key references.}}
 \label{tab:classification}
 \centering
 \footnotesize
 % Fill from your reading notes. Write "not reported" rather than guessing.
-\begin{tabular}{lllllllll}
+\begin{tabularx}{\textwidth}{@{}lYYYYYYYY@{}}
 \toprule
 Ref. & Domain & Formulation & Objective & Uncertainty & Method &
-Guarantee & Runtime & Held-out test \\
+Guarantee & Size and runtime & Held-out test \\
 \midrule
 \cite{hunter}    & & & & & & & & \\
 \cite{newell}    & & & & & & & & \\
@@ -58,142 +141,202 @@ Guarantee & Runtime & Held-out test \\
 \cite{hearth}    & & & & & & & & \\
 \cite{runeterra} & & & & & & & & \\
 \cite{sokol}     & & & & & & & & \\
+\midrule
+This work        & & & & & & & & \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table*}
 
-\section{Methodology}                                     % 1.75 pages
-\subsection{Data and Projections}
-\subsection{Optimal Selection Under Estimation Error}     % see THEORY.md
-\subsection{Solvers}
-\subsection{Experimental Protocol}
+% ============================================================================
+\section{Methodology}                                    % 1.75 pages
+\subsection{Data and Projections}                        % (Nolan)
+\todo{Data set and seasons; cleaning (double gameweeks, position labels); the
+player pool; the projection (weighted past points, half-life 8) and why it
+uses no later information; why the xP column was excluded. Key: anand.}
 
-\section{Results}                                         % 2.25 pages
-\subsection{Real Projections}
+\subsection{Selection Under Estimation Error}            % (Kyle)
+\todo{Explain, in your own words, why the IP on posterior means is optimal in
+expectation, when calibrated estimates need no correction, and why the
+optimizer's curse does not by itself favor another roster. See THEORY.md.}
+% Normal prior N(m_p, tau_p^2), noise N(0, s_i^2):
+\begin{equation}
+\mathbb{E}[v_i \mid \hat{v}_i] = m_p +
+\frac{\tau_p^2}{\tau_p^2 + s_i^2}\,(\hat{v}_i - m_p)
+\label{eq:shrinkage}
+\end{equation}
 
-% Binned actual points against projected points.
+\subsection{Solvers}                                     % (Eshwar, Kyle)
+\todo{IP solved by HiGHS branch-and-cut (keys: highs, scipy). SA moves and
+cooling; GA crossover, mutation and repair; PSO encoding; greedy, random and
+oracle baselines. Settings are in Table~\ref{tab:settings}.}
+
+\begin{table}[t]
+\caption{\todo{Solver settings.}}
+\label{tab:settings}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+Method & Settings \\
+\midrule
+IP  & HiGHS, relative MIP gap 0 \\
+SA  & geometric cooling, temperature 1.0 to 0.02 \\
+GA  & population 80, mutation 0.03 per slot, tournament 3, 2 elites \\
+PSO & 40 particles, inertia 0.7, $c_1 = c_2 = 1.5$, velocity limit 0.4 \\
+All heuristics & 10{,}000 evaluations unless swept \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Experimental Protocol}                       % (Kyle)
+\todo{Real-data track and controlled-noise track; equal and player-dependent
+noise; wrong-assumption test; tuning season versus evaluation seasons; seeds;
+metrics; bootstrap intervals over gameweeks.}
+
+% ============================================================================
+\section{Results}                                        % 2.25 pages
+% Numbers and caveats: RESULTS.md. Refer to every figure and table in the text.
+
+\subsection{Real Projections}                            % (Kyle)
+\todo{Projection error; projected versus actual by method; both the pooled
+result and the two seasons, which disagree.}
+
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig1_projection_error.pdf}
-\caption{TODO}\label{fig:projection}
+\caption{\todo{Actual points against binned projections.}}
+\label{fig:projection}
 \end{figure}
 
-% Mean projected and actual roster points by method.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig2_projected_vs_realized.pdf}
-\caption{TODO}\label{fig:methods}
+\caption{\todo{Mean projected and actual roster points by method.}}
+\label{fig:methods}
 \end{figure}
 
 \begin{table}[t]
-\caption{TODO}\label{tab:real}
-\centering\footnotesize\input{tables/real.tex}
+\caption{\todo{Results on real projections, both seasons.}}
+\label{tab:real}
+\centering\footnotesize
+\input{real.tex}
 \end{table}
 
-% Actual minus IP in each season (the two seasons disagree).
 \begin{table}[t]
-\caption{TODO}\label{tab:seasons}
-\centering\footnotesize\input{tables/seasons.tex}
+\caption{\todo{Actual points minus the IP, by season, with 95 percent
+intervals.}}
+\label{tab:seasons}
+\centering\footnotesize
+\input{seasons.tex}
 \end{table}
 
-\subsection{Controlled Noise}
+\subsection{Controlled Noise}                            % (Kyle)
+\todo{Does the IP's advantage shrink or invert? How large is the optimizer's
+curse for each method? When does the correction help, and how sensitive is it
+to wrong noise levels?}
 
-% Top: true value as % of oracle. Bottom: difference from IP with 95% CI.
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig3_noise_sweep.pdf}
-\caption{TODO}\label{fig:noise}
+\caption{\todo{True value as a share of the oracle (top) and difference from
+the IP with 95 percent intervals (bottom).}}
+\label{fig:noise}
 \end{figure*}
 
-% Estimated minus true value of the chosen roster. The IP line lies under
-% the SA and GA lines.
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig8_optimizers_curse.pdf}
-\caption{TODO}\label{fig:curse}
+\caption{\todo{Estimated minus true value of the chosen roster. The IP line
+lies under the SA and GA lines.}}
+\label{fig:curse}
 \end{figure*}
 
-% Gain of the corrected IP when its assumed noise levels are wrong.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig9_wrong_noise_levels.pdf}
-\caption{TODO}\label{fig:misspec}
+\caption{\todo{Gain of the corrected IP when its assumed noise levels are
+wrong (player-dependent noise).}}
+\label{fig:misspec}
 \end{figure}
 
-\subsection{Search Budget and Runtime}
+% Optional exact numbers: tables/misspec.tex, noise_equal.tex,
+% noise_unequal.tex
 
-% Gap on projected value and actual points against evaluation budget.
+\subsection{Search Budget, Runtime and Overlap}          % (Eshwar)
+\todo{Gap and actual points against budget; convergence; exact solve time;
+how different the heuristic rosters are.}
+
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig4_budget.pdf}
-\caption{TODO}\label{fig:budget}
+\caption{\todo{Gap on projected value and actual points against evaluation
+budget.}}
+\label{fig:budget}
 \end{figure}
 
-% If over 11 pages, drop these three first: figures 6, 5, then 7.
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig5_convergence.pdf}
-\caption{TODO}\label{fig:convergence}
+\caption{\todo{Mean best-so-far gap during search.}}
+\label{fig:convergence}
 \end{figure}
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig6_solve_time.pdf}
-\caption{TODO}\label{fig:time}
+\caption{\todo{Exact solve time against player pool size.}}
+\label{fig:time}
 \end{figure}
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig7_overlap.pdf}
-\caption{TODO}\label{fig:overlap}
+\caption{\todo{Players shared with the IP roster.}}
+\label{fig:overlap}
 \end{figure}
 
-% Also available: tables/noise_equal.tex, noise_unequal.tex, misspec.tex
+\FloatBarrier
 
-\section{Discussion and Limitations}                      % caveats: RESULTS.md
+% ============================================================================
+\section{Discussion and Limitations}                     % 0.5 page (all)
+\todo{What the results mean for choosing between exact and heuristic methods;
+how far they carry over to the game domain; the caveats listed in RESULTS.md;
+future work.}
 
-\section{Conclusion}
+% ============================================================================
+\section{Conclusion}                                     % 0.25 page (Kyle)
+\todo{Answer the title question directly, with the conditions under which the
+answer holds.}
 
+% ============================================================================
+% References and appendix: about 0.75 page
 \appendices
-\section{Contributions}
-% TODO: who actually did what, including any AI assistance with the code and
-% notes, as the course policy requires.
+\section{Member Contributions}
+\todo{State what each person actually did. The proposal's plan is in the
+comments below.}
+% Kyle: formulations, IP baseline, evaluation harness, noise sweep,
+%       introduction and conclusion.
+% Nolan: exact-method review, benchmark and data, classification table.
+% Eshwar: heuristic review, SA, PSO and GA, convergence and budget figures.
+% All: synthesis, table, report assembly, slides.
+\begin{table}[h]
+\caption{Member contributions}
+\label{tab:contributions}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+Member & Contribution \\
+\midrule
+Nolan Witt      & \todo{fill in} \\
+Kyle Thomson    & \todo{fill in} \\
+Eshwar Kanikanti & \todo{fill in} \\
+All             & \todo{fill in} \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-% Transcribed from the proposal. Verify every entry before submitting
-% (see the reference status table in PLAN.md).
-\begin{thebibliography}{99}
-\bibitem{hunter} D. S. Hunter, J. P. Vielma, and T. Zaman, ``Picking winners
-in daily fantasy sports using integer programming,'' arXiv:1604.01455, 2016.
-\bibitem{newell} S. Newell and T. Easton, ``Optimizing tiered daily fantasy
-sports: Mathematically modeling DraftKings NFL Millionaire Maker tournament,''
-in \textit{Proc. IISE Annual Conf.}, 2017, pp. 289--294.
-\bibitem{mahoney} J. M. Mahoney and T. B. Paniak, ``Method and validation for
-optimal lineup creation for daily fantasy football using machine learning and
-linear programming,'' arXiv:2309.15253, 2023.
-\bibitem{sharp} G. D. Sharp, W. J. Brettenny, J. W. Gonsalves, M. Lourens, and
-R. A. Stretch, ``Integer optimisation for the selection of a Twenty20 cricket
-team,'' \textit{J. Oper. Res. Soc.}, vol. 62, no. 9, pp. 1688--1694, 2011.
-\bibitem{pantuso} G. Pantuso, ``The football team composition problem: A
-stochastic programming approach,'' \textit{J. Quant. Anal. Sports}, vol. 13,
-no. 3, pp. 113--129, 2017.
-\bibitem{smith} J. E. Smith and R. L. Winkler, ``The optimizer's curse:
-Skepticism and postdecision surprise in decision analysis,''
-\textit{Management Science}, vol. 52, no. 3, pp. 311--322, 2006.
-\bibitem{pokemon} G. B. Guimar\~{a}es, R. C. Contreras, A. C. Gorg\^{o}nio, and
-A. M. P. Canuto, ``Pok\'{e}mon GO team optimization: A comparative study of
-classic metaheuristic algorithms,'' \textit{J. Interactive Systems}, vol. 17,
-no. 1, pp. 310--324, 2026.
-\bibitem{hearth} P. Garc\'{\i}a-S\'{a}nchez, A. Tonda, G. Squillero, A. Mora,
-and J. J. Merelo, ``Evolutionary deckbuilding in Hearthstone,'' in
-\textit{Proc. IEEE Conf. Computational Intelligence and Games (CIG)}, 2016,
-pp. 1--8.
-\bibitem{runeterra} R. A. Balbinot, L. M. Costa, A. C. C. Souza, and
-F. C. M. Souza, ``Developing competitive strategies for Legends of Runeterra
-using genetic algorithm,'' in \textit{Proc. SBGames}, 2024, pp. 513--531.
-\bibitem{sokol} J. S. Sokol, ``A robust heuristic for batting order
-optimization under uncertainty,'' \textit{J. Heuristics}, vol. 9, no. 4,
-pp. 353--370, 2003.
-\bibitem{kirkpatrick} S. Kirkpatrick, C. D. Gelatt, and M. P. Vecchi,
-``Optimization by simulated annealing,'' \textit{Science}, vol. 220,
-no. 4598, pp. 671--680, 1983.
-\bibitem{kennedy} J. Kennedy and R. Eberhart, ``Particle swarm
-optimization,'' in \textit{Proc. IEEE Int. Conf. Neural Networks}, 1995,
-pp. 1942--1948.
-\bibitem{chong} E. K. P. Chong and S. H. \.{Z}ak, \textit{An Introduction to
-Optimization}, 4th ed. Hoboken, NJ: John Wiley \& Sons, 2013.
-% Still needed: the data set (vaastav/Fantasy-Premier-League) and the solver
-% (HiGHS, via SciPy).
-\end{thebibliography}
+\todo{Disclose AI assistance as your course policy requires: which code, notes
+and template material it produced, and how you checked it.}
+
+\section{Source Code}
+\todo{Say that the commented Python source is in the submitted ZIP, and briefly
+how to run it (see README.md).}
+
+% ============================================================================
+% Only cited entries appear, numbered in order of first citation.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}
