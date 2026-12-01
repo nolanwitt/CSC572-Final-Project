@@ -1,0 +1,199 @@
+% Skeleton only: headings, figures, tables and references. No body text.
+% Compile in Overleaf (upload this file with figures/ and tables/).
+% Every reference must be cited in the text, and checked against its source.
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,cite,graphicx,url}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Does Optimality Survive Estimation Error? Exact and Heuristic Methods
+for Team and Roster Composition in Competitive Games and Sports}
+
+\author{
+\IEEEauthorblockN{Nolan Witt}
+\IEEEauthorblockA{\textit{Dept. of Computer Science}\\
+\textit{North Carolina State University}\\ Raleigh, NC, USA}
+\and
+\IEEEauthorblockN{Kyle Thomson}
+\IEEEauthorblockA{\textit{Dept. of Computer Science}\\
+\textit{North Carolina State University}\\ Raleigh, NC, USA}
+\and
+\IEEEauthorblockN{Eshwar Kanikanti}
+\IEEEauthorblockA{\textit{Dept. of Computer Science}\\
+\textit{North Carolina State University}\\ Raleigh, NC, USA}
+}
+\maketitle
+
+\begin{abstract}
+% TODO
+\end{abstract}
+
+\section{Introduction}                                    % 1.0 page, Kyle
+
+\section{Problem Formulations and Complexity}             % 1.25 pages, Kyle
+
+\section{Literature Review}
+\subsection{Exact Methods}                                % 1.25 pages, Nolan
+\subsection{Heuristic and Stochastic Methods}             % 1.25 pages, Eshwar
+\subsection{Classification and Synthesis}                 % 1.0 page
+
+\begin{table*}[t]
+\caption{TODO}
+\label{tab:classification}
+\centering
+\footnotesize
+% Fill from your reading notes. Write "not reported" rather than guessing.
+\begin{tabular}{lllllllll}
+\toprule
+Ref. & Domain & Formulation & Objective & Uncertainty & Method &
+Guarantee & Runtime & Held-out test \\
+\midrule
+\cite{hunter}    & & & & & & & & \\
+\cite{newell}    & & & & & & & & \\
+\cite{mahoney}   & & & & & & & & \\
+\cite{sharp}     & & & & & & & & \\
+\cite{pantuso}   & & & & & & & & \\
+\cite{pokemon}   & & & & & & & & \\
+\cite{hearth}    & & & & & & & & \\
+\cite{runeterra} & & & & & & & & \\
+\cite{sokol}     & & & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Methodology}                                     % 1.75 pages
+\subsection{Data and Projections}
+\subsection{Optimal Selection Under Estimation Error}     % see THEORY.md
+\subsection{Solvers}
+\subsection{Experimental Protocol}
+
+\section{Results}                                         % 2.25 pages
+\subsection{Real Projections}
+
+% Binned actual points against projected points.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig1_projection_error.pdf}
+\caption{TODO}\label{fig:projection}
+\end{figure}
+
+% Mean projected and actual roster points by method.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig2_projected_vs_realized.pdf}
+\caption{TODO}\label{fig:methods}
+\end{figure}
+
+\begin{table}[t]
+\caption{TODO}\label{tab:real}
+\centering\footnotesize\input{tables/real.tex}
+\end{table}
+
+% Actual minus IP in each season (the two seasons disagree).
+\begin{table}[t]
+\caption{TODO}\label{tab:seasons}
+\centering\footnotesize\input{tables/seasons.tex}
+\end{table}
+
+\subsection{Controlled Noise}
+
+% Top: true value as % of oracle. Bottom: difference from IP with 95% CI.
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig3_noise_sweep.pdf}
+\caption{TODO}\label{fig:noise}
+\end{figure*}
+
+% Estimated minus true value of the chosen roster. The IP line lies under
+% the SA and GA lines.
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig8_optimizers_curse.pdf}
+\caption{TODO}\label{fig:curse}
+\end{figure*}
+
+% Gain of the corrected IP when its assumed noise levels are wrong.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig9_wrong_noise_levels.pdf}
+\caption{TODO}\label{fig:misspec}
+\end{figure}
+
+\subsection{Search Budget and Runtime}
+
+% Gap on projected value and actual points against evaluation budget.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig4_budget.pdf}
+\caption{TODO}\label{fig:budget}
+\end{figure}
+
+% If over 11 pages, drop these three first: figures 6, 5, then 7.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig5_convergence.pdf}
+\caption{TODO}\label{fig:convergence}
+\end{figure}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig6_solve_time.pdf}
+\caption{TODO}\label{fig:time}
+\end{figure}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig7_overlap.pdf}
+\caption{TODO}\label{fig:overlap}
+\end{figure}
+
+% Also available: tables/noise_equal.tex, noise_unequal.tex, misspec.tex
+
+\section{Discussion and Limitations}                      % caveats: RESULTS.md
+
+\section{Conclusion}
+
+\appendices
+\section{Contributions}
+% TODO: who actually did what, including any AI assistance with the code and
+% notes, as the course policy requires.
+
+% Transcribed from the proposal. Verify every entry before submitting
+% (see the reference status table in PLAN.md).
+\begin{thebibliography}{99}
+\bibitem{hunter} D. S. Hunter, J. P. Vielma, and T. Zaman, ``Picking winners
+in daily fantasy sports using integer programming,'' arXiv:1604.01455, 2016.
+\bibitem{newell} S. Newell and T. Easton, ``Optimizing tiered daily fantasy
+sports: Mathematically modeling DraftKings NFL Millionaire Maker tournament,''
+in \textit{Proc. IISE Annual Conf.}, 2017, pp. 289--294.
+\bibitem{mahoney} J. M. Mahoney and T. B. Paniak, ``Method and validation for
+optimal lineup creation for daily fantasy football using machine learning and
+linear programming,'' arXiv:2309.15253, 2023.
+\bibitem{sharp} G. D. Sharp, W. J. Brettenny, J. W. Gonsalves, M. Lourens, and
+R. A. Stretch, ``Integer optimisation for the selection of a Twenty20 cricket
+team,'' \textit{J. Oper. Res. Soc.}, vol. 62, no. 9, pp. 1688--1694, 2011.
+\bibitem{pantuso} G. Pantuso, ``The football team composition problem: A
+stochastic programming approach,'' \textit{J. Quant. Anal. Sports}, vol. 13,
+no. 3, pp. 113--129, 2017.
+\bibitem{smith} J. E. Smith and R. L. Winkler, ``The optimizer's curse:
+Skepticism and postdecision surprise in decision analysis,''
+\textit{Management Science}, vol. 52, no. 3, pp. 311--322, 2006.
+\bibitem{pokemon} G. B. Guimar\~{a}es, R. C. Contreras, A. C. Gorg\^{o}nio, and
+A. M. P. Canuto, ``Pok\'{e}mon GO team optimization: A comparative study of
+classic metaheuristic algorithms,'' \textit{J. Interactive Systems}, vol. 17,
+no. 1, pp. 310--324, 2026.
+\bibitem{hearth} P. Garc\'{\i}a-S\'{a}nchez, A. Tonda, G. Squillero, A. Mora,
+and J. J. Merelo, ``Evolutionary deckbuilding in Hearthstone,'' in
+\textit{Proc. IEEE Conf. Computational Intelligence and Games (CIG)}, 2016,
+pp. 1--8.
+\bibitem{runeterra} R. A. Balbinot, L. M. Costa, A. C. C. Souza, and
+F. C. M. Souza, ``Developing competitive strategies for Legends of Runeterra
+using genetic algorithm,'' in \textit{Proc. SBGames}, 2024, pp. 513--531.
+\bibitem{sokol} J. S. Sokol, ``A robust heuristic for batting order
+optimization under uncertainty,'' \textit{J. Heuristics}, vol. 9, no. 4,
+pp. 353--370, 2003.
+\bibitem{kirkpatrick} S. Kirkpatrick, C. D. Gelatt, and M. P. Vecchi,
+``Optimization by simulated annealing,'' \textit{Science}, vol. 220,
+no. 4598, pp. 671--680, 1983.
+\bibitem{kennedy} J. Kennedy and R. Eberhart, ``Particle swarm
+optimization,'' in \textit{Proc. IEEE Int. Conf. Neural Networks}, 1995,
+pp. 1942--1948.
+\bibitem{chong} E. K. P. Chong and S. H. \.{Z}ak, \textit{An Introduction to
+Optimization}, 4th ed. Hoboken, NJ: John Wiley \& Sons, 2013.
+% Still needed: the data set (vaastav/Fantasy-Premier-League) and the solver
+% (HiGHS, via SciPy).
+\end{thebibliography}
+
+\end{document}
