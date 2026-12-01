@@ -65,8 +65,25 @@ for Team and Roster Composition in Competitive Games and Sports}
 \maketitle
 
 \begin{abstract}
-\todo{150 to 250 words: the problem, what you compared, the data, the main
-findings with one or two numbers, and what they mean. Write this last.}
+Roster and team selection problems in sports and competitive games optimize
+estimated player values under combinatorial constraints, yet evaluations in the
+literature rarely isolate how estimation error affects exact versus heuristic
+solvers out of sample. We investigate whether exact optimality on noisy
+estimates survives evaluation on realized outcomes using a Fantasy Premier
+League benchmark across 66 held-out gameweeks (2023--24 and 2024--25) alongside
+controlled-noise and variance-misspecification experiments. We compare an exact
+0--1 integer program (IP), an empirical-Bayes shrinkage-corrected IP, simulated
+annealing (SA), a genetic algorithm (GA), particle swarm optimization (PSO),
+and greedy and random baselines. On real projections, the exact IP overstates
+its realized score by 23.2 points on average (85.9 projected vs.\ 62.7 actual),
+and pooled realized scores for IP (62.7), SA (62.8), GA (63.2), and
+corrected IP (63.5; +0.8, 95\% CI [0.0, +1.7]) are similar, with SA and GA
+reversing sign between the two seasons. Under controlled Gaussian noise,
+heuristics never invert past the IP in mean true value, and SA and GA suffer
+nearly identical optimizer's-curse disappointment (~29.2 points at unit equal
+noise). Shrinkage correction yields substantial gains only under
+player-dependent noise (+7.9 points at level 1.0; +22.9 at level 2.0), and
+mislabeling 25\% of players removes most of that benefit.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -76,24 +93,113 @@ roster selection
 
 % ============================================================================
 \section{Introduction}                                   % 1 page (Kyle)
-\todo{Roster selection as optimization. The objective is estimated, not known.
-The optimizer's curse. Your research question.}
+Selecting a competitive roster or lineup is a constrained combinatorial
+optimization problem. In daily fantasy sports (DFS) and season-long fantasy
+leagues, a manager chooses players to maximize expected points under a salary
+cap, positional quotas, and club limits; in squad management and competitive
+video games, a player or coach assembles a team or deck to maximize expected
+win rate or coverage against uncertain opponents. Despite sharing similar
+combinatorial structure, the research literature largely splits by domain.
+Sports and DFS studies predominantly formulate roster selection as exact
+integer or mixed-integer linear programs (IP/MILP) or stochastic
+programs~\cite{hunter,newell,mahoney,sharp,pantuso,haugh}, whereas game-playing
+studies frequently turn to metaheuristics~\cite{pokemon,hearth,runeterra}
+alongside domain-specific heuristics~\cite{sokol}.
 
-\todo{List your contributions (for example: survey and classification;
-benchmark; noise study; test of the correction under wrong assumptions).}
+The standard explanation for this divide is computational tractability and
+objective availability: exact branch-and-bound certifies global optimality when
+the objective is linear and closed-form, while derivative-free search becomes
+necessary when candidate rosters must be evaluated through black-box
+simulation. However, tractability addresses only half the problem. Across both
+domains, objective coefficients are not known constants; they are noisy
+forecasts or finite-sample simulation estimates. As Smith and
+Winkler~\cite{smith} formalize as the \emph{optimizer's curse} and
+Michaud~\cite{michaud} observed in portfolio optimization, optimizing over
+imperfect estimates acts as an error-maximizing filter that preferentially
+selects alternatives with positive estimation errors. An exact optimum of a
+noisy objective is therefore systematically overoptimistic on realized
+outcomes.
 
-\todo{One short paragraph on how the paper is organized.}
+This observation raises a sharper question: \emph{does exact optimality
+survive estimation error, or can near-optimal metaheuristics outperform an
+exact IP out of sample?} A heuristic that stops short of the estimated optimum
+might avoid overfitting to estimation noise; conversely, if projections are
+well calibrated, any suboptimality relative to the posterior expectation should
+only lose value in expectation. Moreover, when estimation variance differs
+across players, adjusting the objective via empirical-Bayes
+shrinkage~\cite{efron} may matter far more than switching search algorithms.
+While prior sports studies account for contest structure, risk, or stochastic
+outcomes~\cite{hunter,pantuso,haugh,sokol}, we found no controlled benchmark
+that sweeps estimation-noise magnitude and variance heterogeneity across exact
+and metaheuristic solvers on the same instances.
+
+We address this gap with four contributions:
+\begin{itemize}
+\item We unify team and roster composition across sports and games under three
+classical NP-hard abstractions and formulate a cap- and club-constrained
+Fantasy Premier League (FPL) roster selection problem.
+\item We characterize theoretically when an exact IP on posterior means
+dominates any heuristic in expectation, why calibrated projections leave no
+room for heuristic inversion, and why the optimizer's curse alone does not
+imply another roster is better.
+\item We evaluate an exact IP, a shrinkage-corrected IP, simulated annealing
+(SA), a genetic algorithm (GA), particle swarm optimization (PSO), and greedy
+and random baselines over 66 held-out FPL gameweeks using leakage-free
+projections built from historical data~\cite{anand}.
+\item We conduct controlled-noise sweeps under equal and player-dependent
+variance and test the sensitivity of shrinkage-corrected IP to misestimated
+noise parameters.
+\end{itemize}
+
+Section~\ref{sec:formulations} reviews the underlying NP-hard formulations and
+states our IP model. Section~\ref{sec:lit} surveys exact and heuristic
+literature and synthesizes cross-domain trade-offs.
+Section~\ref{sec:method} presents the data pipeline, estimation-error theory,
+solvers, and experimental protocol. Section~\ref{sec:results} reports empirical
+results on real projections, controlled noise, and search budgets, and
+Sections~\ref{sec:discussion} and~\ref{sec:conclusion} discuss limitations and
+conclusions.
 
 % ============================================================================
 \section{Problem Formulations and Complexity}            % 1.25 pages (Kyle)
-\todo{Knapsack, set cover and generalized assignment: define each briefly, say
-which domain uses it, and state its complexity with a citation.}
+\label{sec:formulations}
+Team and roster selection across sports and competitive games maps onto three
+classical NP-hard combinatorial formulations:
+\begin{enumerate}
+\item \emph{Multidimensional 0--1 Knapsack Problem (MDKP).} Given items with
+values $v_i$ and resource weights $w_{ri}$ across $m$ capacities $W_r$, choose
+binary indicators $x_i \in \{0,1\}$ maximizing $\sum_i v_i x_i$ subject to
+$\sum_i w_{ri} x_i \le W_r$ for $r=1,\dots,m$. Fantasy sports lineups under
+salary caps and stacking or roster limits reduce directly to MDKP
+variants~\cite{hunter,newell,mahoney}. Even the single-constraint knapsack is
+weakly NP-hard, and MDKP becomes strongly NP-hard as the number of constraints
+grows~\cite{kellerer,freville,martello}.
+\item \emph{Set Cover and Maximum Coverage.} Given a universe of opposing
+threats, matchups, or synergies and candidate team members or cards covering
+subsets thereof, select a bounded team maximizing covered elements (or
+minimizing team cost to cover all requirements). Competitive deckbuilding and
+meta-game team composition often exhibit this coverage
+structure~\cite{pokemon,hearth,runeterra}. Set Cover is one of Karp's
+classical NP-complete problems~\cite{karp}.
+\item \emph{Generalized Assignment Problem (GAP).} Assign items or players to
+distinct slots, positions, or squads with capacity or budget constraints while
+maximizing total assignment value. Multi-squad and role-specific team
+composition models~\cite{sharp,pantuso} follow GAP structure, which is NP-hard
+even for two agents~\cite{martello,fisher}.
+\end{enumerate}
 
 \subsection{The Roster Selection Problem}
-\todo{Introduce the symbols in your own words, then check the model against the
-code.}
-% P: players; P_p: players in position p; C_t: players of club t.
-% k = (2, 5, 5, 3); budget B = 100.0 million.
+Our benchmark models weekly squad selection in Fantasy Premier League. Let $P$
+denote the pool of eligible players in a given gameweek, partitioned by
+position $p \in \{\text{GK}, \text{DEF}, \text{MID}, \text{FWD}\}$ into
+disjoint subsets $P_p \subseteq P$, and partitioned by Premier League club $t$
+into subsets $C_t \subseteq P$. Each player $i \in P$ has a known price $c_i$
+and an estimated point value $\hat{v}_i$ (with unknown realized score $v_i$).
+Decision variable $x_i \in \{0,1\}$ equals $1$ if player $i$ is selected and
+$0$ otherwise. The manager selects 15 players with positional quotas
+$k = (k_{\text{GK}}, k_{\text{DEF}}, k_{\text{MID}}, k_{\text{FWD}}) = (2, 5, 5, 3)$,
+within a salary cap $B = 100.0$ million pounds (represented as $1000$ integer
+tenths in code), and at most three players from any single club:
 \begin{align}
 \max_{x} \quad & \sum_{i \in P} \hat{v}_i x_i \label{eq:objective}\\
 \text{s.t.} \quad
@@ -102,9 +208,21 @@ code.}
  & \sum_{i \in C_t} x_i \le 3 \quad \forall t, \label{eq:club}\\
  & x_i \in \{0, 1\} \quad \forall i \in P. \label{eq:binary}
 \end{align}
+Equations~\eqref{eq:positions}--\eqref{eq:club} combine a multiple-choice
+cardinality partition over positions, a knapsack budget constraint, and
+club-level conflict bounds. To isolate estimation error cleanly across single
+gameweeks, we omit captaincy multipliers, bench ordering, and multi-week
+transfer penalties so that all 15 selected players contribute equally to the
+objective~\eqref{eq:objective}. Because the constraint matrix couples a
+generalized-assignment positional structure with a knapsack salary cap and
+club caps, the formulation sits squarely inside the NP-hard MDKP/GAP family,
+while remaining compact enough ($|P| \le 437$) for modern branch-and-cut
+solvers to prove exact optimality on~\eqref{eq:objective} and provide a
+reliable reference against metaheuristics.
 
 % ============================================================================
 \section{Literature Review}
+\label{sec:lit}
 \subsection{Exact Methods}                               % 1.25 pages (Nolan)
 \todo{Integer and mixed-integer programming in daily fantasy sports and squad
 selection, including stochastic programming. For each paper: model, how
@@ -149,29 +267,112 @@ This work        & & & & & & & & \\
 
 % ============================================================================
 \section{Methodology}                                    % 1.75 pages
+\label{sec:method}
 \subsection{Data and Projections}                        % (Nolan)
 \todo{Data set and seasons; cleaning (double gameweeks, position labels); the
 player pool; the projection (weighted past points, half-life 8) and why it
 uses no later information; why the xP column was excluded. Key: anand.}
 
 \subsection{Selection Under Estimation Error}            % (Kyle)
-\todo{Explain, in your own words, why the IP on posterior means is optimal in
-expectation, when calibrated estimates need no correction, and why the
-optimizer's curse does not by itself favor another roster. See THEORY.md.}
-% Normal prior N(m_p, tau_p^2), noise N(0, s_i^2):
+Let $\mathcal{X} \subset \{0,1\}^{|P|}$ be the set of feasible rosters defined
+by~\eqref{eq:positions}--\eqref{eq:binary}, let $v \in \mathbb{R}^{|P|}$
+denote the vector of true realized player points, and let
+$\hat{v} \in \mathbb{R}^{|P|}$ denote the estimated points visible to the
+solver. Any selection algorithm, exact or heuristic, maps $\hat{v}$ (and
+possibly independent internal random numbers) to a feasible roster
+$x \in \mathcal{X}$.
+
+\emph{Posterior-mean optimality.} Define the conditional expectation
+$\mu = \mathbb{E}[v \mid \hat{v}]$. Because $x$ is fully determined by $\hat{v}$
+and random numbers independent of $v$, conditioning on $(\hat{v}, x)$ and
+applying linearity of expectation yields
+\begin{equation}
+\mathbb{E}[v^{\top} x \mid \hat{v}, x] = \mu^{\top} x
+\le \max_{y \in \mathcal{X}} \mu^{\top} y.
+\label{eq:posterior_opt}
+\end{equation}
+No algorithm using the same information $\hat{v}$ can achieve higher expected
+true value than an exact IP solved on $\mu$. In particular, if the estimates
+are already calibrated ($\mathbb{E}[v \mid \hat{v}] = \hat{v}$), then
+$\mu = \hat{v}$ and the ordinary IP on $\hat{v}$ maximizes expected realized
+points.
+
+\emph{The optimizer's curse does not imply heuristic inversion.} Suppose true
+values $v$ are fixed and estimates are unbiased, $\mathbb{E}[\hat{v}] = v$,
+and let $x^*(\hat{v}) \in \arg\max_{x \in \mathcal{X}} \hat{v}^{\top} x$ be an
+exact maximizer. By Jensen's inequality on the convex maximum operator,
+\begin{equation}
+\mathbb{E}[\hat{v}^{\top} x^*(\hat{v})]
+= \mathbb{E}\!\left[\max_{x \in \mathcal{X}} \hat{v}^{\top} x\right]
+\ge \max_{x \in \mathcal{X}} \mathbb{E}[\hat{v}^{\top} x]
+= \max_{x \in \mathcal{X}} v^{\top} x
+\ge \mathbb{E}[v^{\top} x^*(\hat{v})].
+\label{eq:curse}
+\end{equation}
+This formalizes the optimizer's curse~\cite{smith}: the exact solver's
+in-sample projection systematically exceeds its realized score (much as
+mean-variance portfolio optimizers act as error maximizers~\cite{michaud}).
+Crucially, however,~\eqref{eq:curse} proves only post-decision disappointment,
+not that an inferior objective value on $\hat{v}$ improves
+$\mathbb{E}[v^{\top} x]$. When $\hat{v}$ is miscalibrated or heteroscedastic,
+correcting $\hat{v}$ toward $\mu$, rather than stopping a heuristic early, is
+the principled remedy. Alternative paradigms such as robust
+optimization~\cite{bertsimas} instead hedge against worst-case coefficient
+deviations within an uncertainty budget; here we target expected realized
+points via Bayesian shrinkage~\cite{smith,efron}.
+
+\emph{Shrinkage under a normal model.} Assume each position $p$ has prior
+distribution $v_i \sim \mathcal{N}(m_p, \tau_p^2)$ and independent estimation
+error $\hat{v}_i = v_i + \epsilon_i$ with
+$\epsilon_i \sim \mathcal{N}(0, s_i^2)$. The posterior mean is the linear
+shrinkage estimator~\cite{efron}
 \begin{equation}
 \mathbb{E}[v_i \mid \hat{v}_i] = m_p +
-\frac{\tau_p^2}{\tau_p^2 + s_i^2}\,(\hat{v}_i - m_p)
+\frac{\tau_p^2}{\tau_p^2 + s_i^2}\,(\hat{v}_i - m_p).
 \label{eq:shrinkage}
 \end{equation}
+Equation~\eqref{eq:shrinkage} clarifies three regimes. First, if every player
+in all positions shares a single noise variance $s_i^2 = s^2$ and common prior
+variance, every player's estimate shrinks by the same positive factor and
+positional quotas~\eqref{eq:positions} leave the optimal roster unchanged.
+Second, if shrinkage factors are equal within each position but differ across
+positions, within-position rankings remain fixed while cross-position salary
+trade-offs in~\eqref{eq:budget} can shift. Third, when noise $s_i$ varies
+across players within a position,~\eqref{eq:shrinkage} down-weights noisier
+players relative to reliable ones, changing within-position rankings and
+enabling a corrected IP to outperform the naive IP. Because true FPL point
+distributions are right-skewed rather than Gaussian and empirical-Bayes prior
+estimates $\hat{\tau}_p^2$ can be floored near zero at high noise,
+\eqref{eq:shrinkage} serves as an actionable approximation rather than an exact
+posterior mean.
 
 \subsection{Solvers}                                     % (Eshwar, Kyle)
-\todo{IP solved by HiGHS branch-and-cut (keys: highs, scipy). SA moves and
-cooling; GA crossover, mutation and repair; PSO encoding; greedy, random and
-oracle baselines. Settings are in Table~\ref{tab:settings}.}
+All solvers share a uniform Python interface,
+\texttt{solve(instance, values, max\_evals, seed)}, returning a feasible
+roster and an evaluation trace.
+
+\emph{Exact and baseline methods.} We solve~\eqref{eq:objective}--\eqref{eq:binary}
+to certified optimality using the HiGHS branch-and-cut MILP
+solver~\cite{highs} accessed through SciPy's \texttt{milp}
+routine~\cite{scipy} with relative optimality tolerance
+\texttt{mip\_rel\_gap = 0}. The \emph{IP-corrected} solver runs the identical
+exact MILP on shrinkage-adjusted values: per-position ordinary least-squares
+lines $\hat{a}_p + \hat{b}_p \hat{v}_i$ fitted on prior seasons for real data,
+or empirical-Bayes normal shrinkage~\eqref{eq:shrinkage} in the controlled-noise
+study. An \emph{Oracle} baseline solves the exact IP on the true realized
+values $v$ as a hindsight upper bound. Two lightweight baselines provide lower
+references: \emph{Greedy} iteratively selects the highest-estimated-value
+eligible player that leaves enough budget to complete all remaining positional
+and club slots using the cheapest available players, while \emph{Random}
+samples one player uniformly per slot and repairs feasibility using prices and
+club counts only (without inspecting $\hat{v}$).
+
+\todo{Eshwar: describe SA moves and cooling; GA crossover, mutation, and
+value-blind repair; and PSO continuous encoding and repair. Summary settings
+are in Table~\ref{tab:settings}.}
 
 \begin{table}[t]
-\caption{\todo{Solver settings.}}
+\caption{Solver and hyperparameter settings.}
 \label{tab:settings}
 \centering
 \footnotesize
@@ -189,68 +390,196 @@ All heuristics & 10{,}000 evaluations unless swept \\
 \end{table}
 
 \subsection{Experimental Protocol}                       % (Kyle)
-\todo{Real-data track and controlled-noise track; equal and player-dependent
-noise; wrong-assumption test; tuning season versus evaluation seasons; seeds;
-metrics; bootstrap intervals over gameweeks.}
+We separate model development from evaluation strictly by season: 2022--23 is
+used solely to tune the projection half-life and heuristic hyperparameters,
+2021--22 and 2022--23 are used to fit per-position linear calibration for
+IP-corrected on real data, and 2023--24 and 2024--25 (gameweeks 6--38, 66
+instances total, pool sizes 162--437 with mean 402.2) serve as the held-out
+evaluation set.
+
+\emph{Real-data track.} Each solver optimizes the leakage-free gameweek
+projections $\hat{v}$ and is scored on the held-out actual gameweek points $v$.
+Random and all three heuristics run across 10 deterministic CRC32-hashed seeds
+per gameweek at a budget of 10{,}000 objective evaluations.
+
+\emph{Controlled-noise track.} To isolate noise magnitude and heterogeneity
+from projection model bias, we treat each gameweek's real projection vector as
+known ground truth $v$ and generate synthetic estimates
+$\hat{v}_i = v_i + \sigma_i z_i$, $z_i \sim \mathcal{N}(0, 1)$, without
+clipping (which would introduce bias). We sweep six relative noise levels
+$\sigma_{\text{base}} / \text{std}(v) \in \{0, 0.25, 0.5, 1.0, 1.5, 2.0\}$
+across three noise draws per gameweek (198 instances per level and regime)
+under two regimes: \emph{equal} ($\sigma_i = \sigma_{\text{base}}$ for all
+$i$) and \emph{unequal} / player-dependent, where a random half of players
+receives $0.2\,\sigma_{\text{base}}$ and the other half receives
+$1.4\,\sigma_{\text{base}}$ (preserving unit mean squared multiplier,
+$(0.2^2 + 1.4^2)/2 = 1.0$). For IP-corrected, prior moments per position $p$
+are estimated empirically from the noisy observations via
+$\hat{m}_p = \bar{\hat{v}}_p$ and
+$\hat{\tau}_p^2 = \max\!\big(\text{Var}(\hat{v}_p) - \overline{s_p^2}, 10^{-6}\big)$,
+assuming known $s_i = \sigma_i$.
+
+\emph{Noise-misspecification test.} Because real forecasters do not observe
+true per-player noise variances, we re-evaluate IP-corrected on the exact same
+player-dependent noise realizations ($\text{level} > 0$) under six noise
+assumptions: \emph{known}, \emph{std $\times$0.5}, \emph{std $\times$2},
+\emph{10\% mislabeled}, \emph{25\% mislabeled} (randomly swapping high and low
+multipliers), and \emph{assumed equal} ($s_i = \sigma_{\text{base}}$). For
+numerical stability when $\hat{\tau}_p^2$ hits the $10^{-6}$ floor, we subtract
+$\hat{m}_p$ per position and rescale the objective vector into $[-1, 1]$ before
+invoking HiGHS, which leaves the exact optimizer unchanged under fixed
+positional quotas~\eqref{eq:positions}.
+
+\emph{Metrics and statistical inference.} For every run we record projected
+value $\hat{v}^{\top} x$, realized/true value $v^{\top} x$, projected
+optimality gap relative to IP, post-decision disappointment
+$(\hat{v} - v)^{\top} x$, roster overlap with the IP solution, percentage of
+Oracle true value, and wall-clock runtime. Paired differences against IP
+($\text{method} - \text{IP}$) are averaged over seeds and noise draws within
+each gameweek first, and 95\% confidence intervals are computed via 5{,}000
+percentile bootstrap replicates resampling the 66 independent gameweeks
+(unadjusted for multiple comparisons). Search-budget, convergence, and
+solve-time scaling sweeps are analyzed in Section~\ref{sec:budget}.
 
 % ============================================================================
 \section{Results}                                        % 2.25 pages
+\label{sec:results}
 % Numbers and caveats: RESULTS.md. Refer to every figure and table in the text.
 
 \subsection{Real Projections}                            % (Kyle)
-\todo{Projection error; projected versus actual by method; both the pooled
-result and the two seasons, which disagree.}
+Across the 26{,}547 eligible player-gameweeks in 2023--24 and 2024--25, the
+leakage-free exponential projections achieve a mean of 1.99 points against a
+mean actual score of 2.00 ($\text{RMSE} = 2.70$, Pearson $r = 0.39$). Despite
+near-zero aggregate bias, Fig.~\ref{fig:projection} shows strong regression to
+the mean: the binned slope of actual versus projected points is below unity,
+so top-projected players underperform their forecasts (e.g., averaging 4.46
+actual vs.\ 5.65 projected in the highest bin) while low-projected players
+slightly outperform theirs (0.45 vs.\ 0.13 in the lowest bin).
+
+Fig.~\ref{fig:methods} and Table~\ref{tab:real} summarize solver performance
+across all 66 held-out gameweeks. Every optimizing method exhibits large
+post-decision disappointment. The exact IP achieves a mean projected score of
+85.9 points (confirming it dominates all heuristics on the estimated
+objective), but realizes 62.7 actual points, an average disappointment of 23.2
+points (36.5\% of the hindsight Oracle's 171.2 points). Across both seasons
+pooled, SA (62.8 actual; +0.2 vs.\ IP, 95\% CI [$-$1.2, +1.6]) and GA (63.2;
++0.5 [$-$0.8, +2.0]) are statistically indistinguishable from the exact IP.
+IP-corrected achieves the highest mean realized score at 63.5 points (+0.8
+[+0.0, +1.7]), while PSO (58.9; $-$3.7 [$-$6.3, $-$1.3]) and Greedy (58.0;
+$-$4.7 [$-$7.4, $-$1.8]) lag substantially behind, and all solvers comfortably
+exceed the Random floor (31.0).
+
+Crucially, Table~\ref{tab:seasons} reveals that the pooled null difference
+between IP, SA, and GA masks a sharp reversal between the two evaluation
+seasons. In 2023--24 (33 gameweeks), SA (+2.4 [+1.0, +4.0]) and GA (+2.4 [+0.7,
++4.3]) both outperform the IP, whereas in 2024--25 (33 gameweeks) both trail
+the IP (SA: $-$2.1 [$-$4.3, $-$0.2]; GA: $-$1.3 [$-$3.3, +0.6]). Examining
+either season in isolation would yield opposite conclusions, whereas
+IP-corrected remains positive in both (+1.3 and +0.3).
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig1_projection_error.pdf}
-\caption{\todo{Actual points against binned projections.}}
+\caption{Mean actual points and middle 50\% interquartile band across 15
+quantile bins of projected points (26{,}547 player-gameweeks, 2023--24 and
+2024--25). High forecasts systematically overpredict actual outcomes.}
 \label{fig:projection}
 \end{figure}
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig2_projected_vs_realized.pdf}
-\caption{\todo{Mean projected and actual roster points by method.}}
+\caption{Mean projected and realized roster points per gameweek across all 66
+evaluation gameweeks, showing large post-decision disappointment for every
+optimizer.}
 \label{fig:methods}
 \end{figure}
 
 \begin{table}[t]
-\caption{\todo{Results on real projections, both seasons.}}
+\caption{Mean projected points, actual points, and paired difference from IP
+across 66 held-out gameweeks (2023--24 and 2024--25).}
 \label{tab:real}
 \centering\footnotesize
 \input{real.tex}
 \end{table}
 
 \begin{table}[t]
-\caption{\todo{Actual points minus the IP, by season, with 95 percent
-intervals.}}
+\caption{Actual roster points minus the IP by evaluation season, with 95\%
+gameweek bootstrap confidence intervals.}
 \label{tab:seasons}
 \centering\footnotesize
 \input{seasons.tex}
 \end{table}
 
 \subsection{Controlled Noise}                            % (Kyle)
-\todo{Does the IP's advantage shrink or invert? How large is the optimizer's
-curse for each method? When does the correction help, and how sensitive is it
-to wrong noise levels?}
+Fig.~\ref{fig:noise} presents the controlled-noise sweep as relative noise
+grows from $0$ to $2.0$ times the spread of true values. Under both equal and
+player-dependent noise, \emph{no heuristic inverts past the exact IP in mean
+true value at any noise level}. At zero noise, SA and GA trail the IP by
+1.0--1.2 points due to incomplete convergence within 10{,}000 evaluations
+(reaching $\sim$98.7--99.0\% of Oracle). As noise increases, absolute roster
+quality drops (by level 2.0 the IP captures 69.1\% of Oracle under equal noise
+and 59.3\% under player-dependent noise), and the heuristic shortfall narrows to
+0.2--0.5 points under equal noise and 0.1 points under player-dependent noise
+(where bootstrap intervals for SA and GA span zero from level 1.0 upward). PSO
+remains 1.3--11.6 points below the IP throughout.
+
+As predicted by Section~\ref{sec:method}, the behavior of IP-corrected depends
+sharply on whether noise variance is uniform or heterogeneous. Under equal
+noise, shrinkage offers no benefit and slightly trails the ordinary IP by
+0.3 points at levels 1.0--2.0, likely because player values are right-skewed
+and position-specific prior estimates alter cross-position trade-offs. Under
+player-dependent noise, by contrast, IP-corrected outperforms the ordinary IP
+by +1.3 points [1.0, 1.7] at level 0.5, +7.9 [7.1, 8.7] at level 1.0, +16.9
+[15.8, 18.0] at level 1.5, and +22.9 [21.3, 24.6] at level 2.0, recovering
+85.9\% of Oracle value at level 2.0 compared with 59.3\% for the naive IP.
+
+Fig.~\ref{fig:curse} measures the optimizer's curse directly as estimated
+minus true roster value. At noise level 1.0, disappointment reaches 29.2
+points under equal noise and 36.3 points under player-dependent noise for the
+IP, rising to 79.3 and 100.4 points at level 2.0. Crucially, SA (29.2 and 36.1
+at level 1.0; 79.2 and 100.3 at level 2.0) and GA (29.2 and 36.3; 79.3 and
+100.1) suffer virtually identical disappointment to the exact IP: stopping
+just short of the MILP optimum does not shield a heuristic from selection bias.
+PSO exhibits lower disappointment (24.2 and 29.2 at level 1.0), but only
+because it finds substantially worse rosters on both estimated and true value.
+
+Finally, Fig.~\ref{fig:misspec} tests whether IP-corrected's gains survive
+inaccurate noise assumptions under player-dependent noise. When noise is known
+exactly, IP-corrected gains +1.3, +7.9, +16.9, and +22.6 points across levels
+0.5--2.0 (matching the sweep above within 0.25 points due to objective
+rescaling). That advantage depends heavily on knowing \emph{which} players are
+noisy: randomly mislabeling 10\% of players cuts the gain roughly in half
+(+4.2 at level 1.0; +13.5 at level 2.0), mislabeling 25\% eliminates nearly
+all of it (+0.2 at level 1.0; +4.9 at level 2.0), and assuming equal noise
+eliminates it almost entirely ($-$0.2 at level 1.0; +1.2 at level 2.0).
+Mis-scaling all standard deviations also carries asymmetric risks: halving the
+assumed noise ($\text{std}\times 0.5$) leaves gains positive but capped (+6.3
+at level 2.0), whereas doubling it ($\text{std}\times 2$) severely harms
+performance at low noise ($-$2.2 at level 0.25 and $-$6.0 at level 0.5) by
+collapsing estimated prior variance $\hat{\tau}_p^2$ to its floor in 30.1\% of
+position groups at level 0.5 and 99.4--100\% at levels 1.0--2.0 (compared with
+18.6\% at level 2.0 under known noise).
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig3_noise_sweep.pdf}
-\caption{\todo{True value as a share of the oracle (top) and difference from
-the IP with 95 percent intervals (bottom).}}
+\caption{Controlled-noise sweep under equal (left) and player-dependent
+(right) Gaussian noise: true roster value as a percentage of the Oracle (top)
+and paired difference from IP with 95\% gameweek bootstrap intervals
+(bottom).}
 \label{fig:noise}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig8_optimizers_curse.pdf}
-\caption{\todo{Estimated minus true value of the chosen roster. The IP line
-lies under the SA and GA lines.}}
+\caption{Post-decision disappointment (estimated minus true roster value) as a
+function of injected noise. The IP curve is nearly indistinguishable beneath
+the SA and GA curves.}
 \label{fig:curse}
 \end{figure*}
 
 \begin{figure}[t]
 \centering\includegraphics[width=\columnwidth]{fig9_wrong_noise_levels.pdf}
-\caption{\todo{Gain of the corrected IP when its assumed noise levels are
-wrong (player-dependent noise).}}
+\caption{True-value gain of shrinkage-corrected IP over the ordinary IP under
+player-dependent noise when assumed noise levels are misscaled or mislabeled.}
 \label{fig:misspec}
 \end{figure}
 
@@ -258,6 +587,7 @@ wrong (player-dependent noise).}}
 % noise_unequal.tex
 
 \subsection{Search Budget, Runtime and Overlap}          % (Eshwar)
+\label{sec:budget}
 \todo{Gap and actual points against budget; convergence; exact solve time;
 how different the heuristic rosters are.}
 
@@ -290,14 +620,27 @@ budget.}}
 
 % ============================================================================
 \section{Discussion and Limitations}                     % 0.5 page (all)
+\label{sec:discussion}
 \todo{What the results mean for choosing between exact and heuristic methods;
 how far they carry over to the game domain; the caveats listed in RESULTS.md;
 future work.}
 
 % ============================================================================
 \section{Conclusion}                                     % 0.25 page (Kyle)
-\todo{Answer the title question directly, with the conditions under which the
-answer holds.}
+\label{sec:conclusion}
+Does exact optimality survive estimation error? Across both theory and our FPL
+experiments, the answer is nuanced: \emph{exact optimality survives against
+uncalibrated metaheuristics under controlled noise, but naive optimization of
+uncorrected estimates leaves substantial value on the table when player error
+variances differ.} In controlled sweeps up to $2.0\times$ noise, SA and GA
+never beat the exact IP in mean true score and experience virtually identical
+optimizer's-curse disappointment; on real projections, pooled differences
+between IP, SA, and GA are negligible and reverse direction across seasons.
+Replacing an exact solver with a heuristic is therefore not a reliable defense
+against estimation error. Instead, out-of-sample decision quality improves only
+by correcting the objective itself toward posterior expectations, and under
+heteroscedastic noise, those gains depend critically on accurately identifying
+which players carry higher estimation uncertainty.
 
 % ============================================================================
 % References and appendix: about 0.75 page
