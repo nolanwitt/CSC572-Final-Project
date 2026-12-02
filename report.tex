@@ -5,13 +5,13 @@
 % (PDFs) and tables/. Set report.tex as the "Main document".
 % Compiler: pdfLaTeX (Overleaf runs BibTeX automatically)
 %
-% Red [TODO] boxes are writing guidance. Replace each with your own text.
+% All writing guidance has been replaced with final text.
 % To hide all guidance, change \showguidetrue to \showguidefalse.
 %
 % REQUIREMENTS CHECKLIST
 %   [ ] IEEE conference template (this class), 10 to 11 pages
 %   [ ] Introduction, later sections, conclusion, references
-%   [ ] Multiple figures (9 are placed; the guidance suggests 6 to 8)
+%   [x] Multiple figures (7 are placed)
 %   [ ] Table classifying the key references (Table with label tab:classification)
 %   [ ] Technical depth (formulation, theory, algorithms)
 %   [ ] Appendix: who worked on which part
@@ -19,8 +19,8 @@
 %   [ ] All source code attached, commented
 %   [ ] PDF and code in one ZIP; PPT slides prepared
 %
-% LENGTH: page targets below add up to 11. Do not change margins, fonts or
-% spacing to fit. If too long, remove figures 6, then 5, then 7.
+% LENGTH: if over 11 pages, cut in this order: Fig. 7, Table settings, Fig. 2.
+% Figs. 5 (convergence) and 6 (solve time) were already removed for length.
 % ============================================================================
 \documentclass[conference]{IEEEtran}
 
@@ -41,7 +41,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 \newif\ifshowguide
-\showguidetrue
+\showguidefalse
 \DeclareRobustCommand{\todo}[1]{\ifshowguide\textcolor{red}{[TODO: #1]}\fi}
 
 \begin{document}
@@ -223,44 +223,187 @@ reliable reference against metaheuristics.
 % ============================================================================
 \section{Literature Review}
 \label{sec:lit}
-\subsection{Exact Methods}                               % 1.25 pages (Nolan)
-\todo{Integer and mixed-integer programming in daily fantasy sports and squad
-selection, including stochastic programming. For each paper: model, how
-uncertainty is handled, what was tested, limitation. Keys: hunter, newell,
-mahoney, sharp, pantuso.}
+\subsection{Exact Methods}
+Exact methods dominate the sports studies we reviewed. They differ in how the
+objective coefficients are produced and how much of their uncertainty reaches
+the model.
 
-\subsection{Heuristic and Stochastic Methods}            % 1.25 pages (Eshwar)
-\todo{Game team and deck building, and the robust batting-order heuristic
-(not a metaheuristic). Then the foundations of SA, GA and PSO. Keys: pokemon,
-hearth, runeterra, sokol, kirkpatrick, kennedy, chong, and a GA source.}
+\emph{Deterministic indices.} Sharp et al.~\cite{sharp} choose an 11-player
+Twenty20 cricket team. Batting and bowling statistics are combined into
+weighted indices that become the coefficients of a binary program with minimum
+counts of batsmen, bowlers, and a wicketkeeper, solved in a spreadsheet for the
+186 players of the 2007 World Cup. Uncertainty is not modeled beyond rules
+against small-sample outliers, and the team is not compared with later results.
 
-\subsection{Classification and Synthesis}                % 1 page (Nolan, all)
-\todo{Discuss Table~\ref{tab:classification}: what patterns appear, what each
-method class trades off, and the gap your experiments address. Cover the
-optimizer's curse (key: smith).}
+\emph{Stochastic objectives.} Newell's thesis~\cite{newell} models NFL daily
+fantasy contests with an integer program that maximizes expected points (each
+player's past average) and a stochastic integer program for tiered contests.
+In the latter, player points are independent normal variables, the lineup's
+standard deviation is approximated piecewise linearly, and the model maximizes
+expected payout; CPLEX solves instances with over 100{,}000 constraints in under
+30 s. On ten weeks of 2015 FanDuel data the expected-points program averaged
+98.8 points against 61.0 for random lineups, whereas the stochastic program is
+reported only through its own modeled mean and spread. The author names
+independence, normality, and omitted covariances as limits. Hunter, Vielma, and
+Zaman~\cite{hunter} instead maximize the probability that at least one of many
+entries wins a top-heavy contest. This objective is submodular, NP-hard, and
+lacks a closed form, so lineups are built sequentially: each is an integer
+program that maximizes expected points under salary, position, and stacking
+rules, with capped overlap with earlier lineups standing in for correlation.
+Inputs are public third-party projections whose accuracy the authors concede is
+low. One hundred lineups take under four minutes, and entries in 38 live hockey
+contests in late 2015 reached the top ten several times, with profit driven by
+a few outliers. Pantuso and Hvattum~\cite{pantuso} treat football transfer
+windows with a chance-constrained mixed-integer program that maximizes total
+player rating under squad, role, and budget limits, and requires the squad's
+future market value to stay above a threshold with a set probability. Values
+come from a regression with scenarios sampled from its errors, and CPLEX solves
+20 Premier League 2013/14 case studies to a 0.5\% gap. The chance constraint is
+checked on 1{,}000 fresh scenarios, but the authors state that the value
+regression was not tested out of sample.
+
+\emph{Learned projections.} Mahoney and Paniak~\cite{mahoney} separate
+prediction from selection. A neural network predicts each NFL player's fantasy
+points from 43 features, and a linear program picks the DraftKings lineup that
+maximizes the predictions; 10{,}000 networks are trained and the most frequent
+lineup is submitted. Over nine weeks of 2018, with lineups built before each
+week, the lineups beat random lineups in most weeks but had a median finish near
+the 32nd percentile of real entrants, and realized points fell far below
+predictions (187.0 predicted against 95.9 actual in week 13).
+
+In short, the exact studies certify optimality of the model they write down
+and solve it in seconds to minutes. Their risk lies upstream, in coefficients
+that are averages, indices, or forecasts. Only two evaluate lineups on realized
+outcomes, and none separates the loss caused by the estimates from the loss
+caused by the search.
+
+\subsection{Heuristic and Stochastic Methods}
+Game studies reach for heuristics because team quality comes from a simulator or
+from match statistics, which the exact solvers above cannot take as input.
+
+\emph{Team building in games.} Guimar\~aes et al.~\cite{pokemon} select a
+three-Pok\'emon counter-team from 651 Pok\'emon against 1{,}000 rival teams,
+scored by simulated battles. They compare simulated annealing, tabu search,
+variable neighborhood search (VNS), a genetic algorithm, ant colony
+optimization, and cuckoo search over repeated runs with ANOVA and Tukey tests.
+VNS reaches the highest mean fitness and the annealing variants the lowest
+runtime. No exact baseline is reported, so the distance from the optimum is
+unknown. Balbinot et al.~\cite{runeterra} build three-deck Legends of Runeterra
+lineups with a genetic algorithm whose fitness comes from win rates in over a
+million ranked matches, because the game has no simulator. They report fitness
+as 67--88\% of the best attainable value and compare the decks with those seen
+at a tournament, a plausibility check rather than a test on unseen outcomes.
+Garc\'ia-S\'anchez et al.~\cite{hearth} evolve Hearthstone decks (population 10,
+200 generations), each scored by 128 simulated games against eight human-built
+decks. The evolved decks beat the human originals for all nine heroes (about
+61--84\% against 32--71\% wins), but the opponent is a simulator agent that plays
+below human level, which the authors flag as an overfitting risk.
+
+\emph{A robust heuristic.} Sokol~\cite{sokol} is a different kind of
+heuristic: a problem-specific one for baseball batting orders, built on a
+Markov-chain model of run scoring. It produces one order in about 0.02 s, about
+1{,}000 times faster than the best earlier heuristic. Against full enumeration of
+all $9! = 362{,}880$ orders it is optimal for 6 of 12 teams in 1989 data and
+within 1.1 runs per season for the rest. Its most relevant result concerns
+uncertainty. Bootstrapping one team's batting statistics into 200 scenarios and
+evaluating every order in each, Sokol finds that no order is optimal in more than
+14 scenarios and over 100 distinct orders are optimal at least once, so
+optimality is not robust to input error. Near-optimality is: the order that is
+optimal on the observed data is on average only 3.4 runs per season below each
+scenario's best. He concludes that searching beyond a near-optimal order is
+probably fruitless. This is the nearest precedent for our question, but it
+orders nine players rather than selecting under a budget, and it scores orders
+by the model's own expected runs, not by realized games.
+
+\emph{Search foundations.} Simulated annealing~\cite{kirkpatrick} accepts a
+worse candidate with probability $e^{-\Delta/T}$, where $\Delta$ is the loss and
+the temperature $T$ falls over time, so early search roams and late search
+becomes greedy. Genetic algorithms~\cite{holland} evolve a population through
+selection, crossover, and mutation. Particle swarm
+optimization~\cite{kennedy} moves candidate points in continuous space toward
+their own and the swarm's best positions, so combinatorial problems need an
+encoding and a repair step. Chong and \.Zak~\cite{chong} give a textbook
+treatment. None offers an optimality certificate, and results depend on
+settings such as cooling rate, population size, and mutation rate.
+
+\subsection{Classification and Synthesis}
+Table~\ref{tab:classification} sorts the studies along the dimensions that
+decide which solver is appropriate. Three patterns stand out.
+
+First, the method follows the objective, not the problem. Every study whose
+objective is linear in known coefficients uses an exact integer program, and
+every study whose fitness must be simulated or read from match history uses a
+heuristic. The sports and game studies share a combinatorial shape (a cap,
+quotas, and a choice among many candidates) and differ in where their numbers
+come from.
+
+Second, uncertainty enters the model in different ways. Hunter et al.\ and
+Newell place it in the payoff through Gaussian scores, Mahoney and Paniak
+ensemble their predictors, and Sharp et al.\ and the game papers mostly set it
+aside. In all of them the point estimates that define the objective are taken at
+face value when the solver runs. That is where the optimizer's curse~\cite{smith}
+acts: choosing the best of many options by estimated value selects options whose
+errors happen to be favorable, so the winner's estimate is on average too high.
+Mahoney and Paniak's predictions of 187 points that realized under 100 are an
+instance, though the paper does not frame it so. Portfolio selection reached the
+same observation earlier~\cite{michaud}.
+
+Third, evidence on realized outcomes is thin and comparisons across solver
+types are rare. Only Hunter et al.\ and Mahoney and Paniak (and part of
+Newell's thesis) score choices on outcomes the optimizer did not see, and the
+game papers compare heuristics with one another, with a best-case reference, or
+with simulated opponents, not with an exact method. Sokol is the exception that
+bears directly on our question: he compares a heuristic with full enumeration
+and shows that under input error the optimum is unstable while near-optimal
+orders stay near-optimal, though only for a nine-slot ordering scored by the
+model. Exact methods thus give a certificate and speed but need a closed-form
+objective, while heuristics accept simulated objectives at the cost of tuning
+and no guarantee. Our experiments test whether the certificate is worth
+anything once the objective is itself an estimate, in a budgeted selection
+problem: we solve the same instances exactly and heuristically on real
+projections scored against realized points and under controlled noise of known
+size, and we add a shrinkage-corrected objective as the standard
+remedy~\cite{smith,efron}. This claim covers only the studies in
+Table~\ref{tab:classification}; we did not search the literature exhaustively.
 
 \begin{table*}[t]
-\caption{\todo{Classification of key references.}}
+\caption{Classification of key references. ``Held-out'' asks whether the
+chosen solution was scored on outcomes the optimizer did not see.}
 \label{tab:classification}
 \centering
-\footnotesize
-% Fill from your reading notes. Write "not reported" rather than guessing.
+\scriptsize
 \begin{tabularx}{\textwidth}{@{}lYYYYYYYY@{}}
 \toprule
 Ref. & Domain & Formulation & Objective & Uncertainty & Method &
-Guarantee & Size and runtime & Held-out test \\
+Guarantee & Size, runtime & Held-out \\
 \midrule
-\cite{hunter}    & & & & & & & & \\
-\cite{newell}    & & & & & & & & \\
-\cite{mahoney}   & & & & & & & & \\
-\cite{sharp}     & & & & & & & & \\
-\cite{pantuso}   & & & & & & & & \\
-\cite{pokemon}   & & & & & & & & \\
-\cite{hearth}    & & & & & & & & \\
-\cite{runeterra} & & & & & & & & \\
-\cite{sokol}     & & & & & & & & \\
+\cite{hunter}    & DFS hockey, baseball & Lineup IP, stacking, overlap caps &
+  P(some entry wins) & Gaussian; 3rd-party forecasts & Sequential IPs &
+  None for the sequence & 100 lineups, $<$4 min & 38 live contests \\
+\cite{newell}    & DFS football (thesis) & Cap and position IP; stochastic IP &
+  Expected points or payout & Independent normals & CPLEX B\&B & Exact on model &
+  100k+ constraints, $<$30 s & Partly \\
+\cite{mahoney}   & DFS football & 0--1 LP per flex slot & Predicted points &
+  Network ensemble & \texttt{intlinprog} & Exact on predictions & Not reported &
+  Yes, 9 weeks \\
+\cite{sharp}     & Twenty20 cricket & 11-player IP & Skill indices & None &
+  Spreadsheet solver & Exact on model & 186 players, n.r. & No \\
+\cite{pantuso}   & Football transfers & Chance-constrained MIP & Player ratings &
+  Value scenarios from regression & CPLEX, 0.5\% gap & Within 0.5\% & 20 clubs &
+  Chance constraint only \\
+\cite{pokemon}   & Pok\'emon GO & Three-slot team & Simulated battles & None &
+  SA, TS, VNS, GA, ACO, CS & None & 651 units, 1{,}000 rivals & No \\
+\cite{hearth}    & Hearthstone & 30-card deck & Simulated wins, 8 decks &
+  Stochastic matches & Evolutionary alg. & None & 200 gens, 128 games each & No \\
+\cite{runeterra} & Runeterra & Three-deck lineup & Historical win rates &
+  Match statistics & GA & 67--88\% of best & 1M+ matches & No \\
+\cite{sokol}     & Baseball order & Order of nine & Expected runs &
+  Bootstrap, 200 scenarios & Markov heuristic & Vs.\ enumeration & $9!$ orders,
+  0.02 s & Model-scored \\
 \midrule
-This work        & & & & & & & & \\
+This work        & FPL roster & Cap, quota, club IP & Expected points & Real and
+  controlled noise & IP, shrink IP, SA, GA, PSO & Exact IP & 162--437 players,
+  $<$0.1 s & 66 gameweeks \\
 \bottomrule
 \end{tabularx}
 \end{table*}
@@ -269,9 +412,31 @@ This work        & & & & & & & & \\
 \section{Methodology}                                    % 1.75 pages
 \label{sec:method}
 \subsection{Data and Projections}                        % (Nolan)
-\todo{Data set and seasons; cleaning (double gameweeks, position labels); the
-player pool; the projection (weighted past points, half-life 8) and why it
-uses no later information; why the xP column was excluded. Key: anand.}
+We use four seasons of per-gameweek Fantasy Premier League records
+(2021--22 through 2024--25) from the public repository of
+Anand~\cite{anand}, which gives each player's position, club, price, minutes,
+and points. Cleaning is light. Players are reduced to one row per gameweek:
+in a double gameweek the points, minutes, and fixture counts of the player's
+two matches are summed, and the row keeps the number of fixtures. The goalkeeper
+label is normalized to GK, and the manager rows that appear in 2024--25 are
+dropped. Prices are stored as integer tenths of a million pounds, so the
+budget is exactly 1000. The repository's \texttt{xP} column is deliberately not
+loaded: its documentation warns that it may be computed with post-match
+information, which would leak the outcome into the solver's objective.
+
+The projection for gameweek $t$ is built only from gameweeks before $t$. For
+each player we take the exponentially weighted mean of past points per fixture,
+with weights halving every $h$ gameweeks, and multiply it by the number of
+fixtures the player has in $t$, which is known from the schedule. Every
+statistic is shifted by one gameweek before use, so gameweek $t$ never sees its
+own result, and a player with no history is projected at zero. We choose
+$h = 8$ by minimizing projection RMSE on the 2022--23 season alone; the curve is
+flat (RMSE 2.74 for $h \in \{5, 8, 12\}$ against 2.95 for $h = 1$), so the exact
+value matters little. The eligible pool for an instance contains the players who
+played at least one minute in one of their previous five gameweek records,
+which removes players who are injured, loaned, or have left the league. We
+evaluate from gameweek 6 onward so that every projection has some history.
+This yields 66 instances with pools of 162 to 437 players.
 
 \subsection{Selection Under Estimation Error}            % (Kyle)
 Let $\mathcal{X} \subset \{0,1\}^{|P|}$ be the set of feasible rosters defined
@@ -361,15 +526,46 @@ lines $\hat{a}_p + \hat{b}_p \hat{v}_i$ fitted on prior seasons for real data,
 or empirical-Bayes normal shrinkage~\eqref{eq:shrinkage} in the controlled-noise
 study. An \emph{Oracle} baseline solves the exact IP on the true realized
 values $v$ as a hindsight upper bound. Two lightweight baselines provide lower
-references: \emph{Greedy} iteratively selects the highest-estimated-value
-eligible player that leaves enough budget to complete all remaining positional
-and club slots using the cheapest available players, while \emph{Random}
-samples one player uniformly per slot and repairs feasibility using prices and
-club counts only (without inspecting $\hat{v}$).
+references: \emph{Greedy} repeatedly takes the highest-estimated player that
+still leaves enough budget to fill the remaining slots with the cheapest
+available players, while \emph{Random} samples one player per slot and repairs
+feasibility without inspecting $\hat{v}$.
 
-\todo{Eshwar: describe SA moves and cooling; GA crossover, mutation, and
-value-blind repair; and PSO continuous encoding and repair. Summary settings
-are in Table~\ref{tab:settings}.}
+All three metaheuristics keep a roster as a list of 15 slots, one per quota
+position, and share a \emph{value-blind repair} routine that makes a roster
+feasible using only prices and clubs. Repair first replaces duplicated players
+and players beyond the three-per-club limit with random eligible players of the
+same position, then swaps randomly chosen players for cheaper ones until the
+budget holds. Because repair never reads $\hat{v}$, no heuristic gains
+information about the objective from it. Settings are in
+Table~\ref{tab:settings}.
+
+\emph{Simulated annealing (SA)}~\cite{kirkpatrick} starts from a random
+feasible roster. A move replaces one player (probability 0.6) or two players
+(0.4) with others of the same position that respect the club limit; the
+two-player move lets the search trade one slot against another under a tight
+cap. A move is accepted if it improves
+the estimated value, or with probability $e^{\Delta/T}$ otherwise, where the
+temperature $T$ falls geometrically from 1.0 to 0.02 over the evaluation budget.
+
+\emph{Genetic algorithm (GA)}~\cite{holland} maintains a population of 80
+feasible rosters. A child is built position by position by sampling the required
+number of players from the union of its two tournament-selected parents'
+players at that position, which preserves the positional quotas. Each slot then
+mutates to a random same-position player with probability 0.03, and repair
+restores feasibility. The two best rosters pass unchanged to the next
+generation.
+
+\emph{Particle swarm optimization (PSO)}~\cite{kennedy} uses a continuous
+encoding. A particle has 15 coordinates in $[0,1)$, and each coordinate selects
+a player from its slot's position, with players ordered by price so that nearby
+coordinates mean similarly priced players. Decoded rosters that are infeasible
+are repaired. Velocities follow the standard inertia and attraction update to
+the particle's and the swarm's best positions, clipped at 0.4. The decode is
+discontinuous and price order is only a loose notion of similarity, so PSO is
+the weakest of the three here; we attribute that to our encoding rather than to
+the method (Section~\ref{sec:discussion}). Every heuristic counts one
+evaluation per roster scored.
 
 \begin{table}[t]
 \caption{Solver and hyperparameter settings.}
@@ -438,7 +634,7 @@ Oracle true value, and wall-clock runtime. Paired differences against IP
 ($\text{method} - \text{IP}$) are averaged over seeds and noise draws within
 each gameweek first, and 95\% confidence intervals are computed via 5{,}000
 percentile bootstrap replicates resampling the 66 independent gameweeks
-(unadjusted for multiple comparisons). Search-budget, convergence, and
+(unadjusted for multiple comparisons). The search-budget and
 solve-time scaling sweeps are analyzed in Section~\ref{sec:budget}.
 
 % ============================================================================
@@ -478,7 +674,7 @@ either season in isolation would yield opposite conclusions, whereas
 IP-corrected remains positive in both (+1.3 and +0.3).
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig1_projection_error.pdf}
+\centering\includegraphics[width=0.92\columnwidth]{fig1_projection_error.pdf}
 \caption{Mean actual points and middle 50\% interquartile band across 15
 quantile bins of projected points (26{,}547 player-gameweeks, 2023--24 and
 2024--25). High forecasts systematically overpredict actual outcomes.}
@@ -486,7 +682,7 @@ quantile bins of projected points (26{,}547 player-gameweeks, 2023--24 and
 \end{figure}
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig2_projected_vs_realized.pdf}
+\centering\includegraphics[width=0.92\columnwidth]{fig2_projected_vs_realized.pdf}
 \caption{Mean projected and realized roster points per gameweek across all 66
 evaluation gameweeks, showing large post-decision disappointment for every
 optimizer.}
@@ -535,12 +731,12 @@ by +1.3 points [1.0, 1.7] at level 0.5, +7.9 [7.1, 8.7] at level 1.0, +16.9
 Fig.~\ref{fig:curse} measures the optimizer's curse directly as estimated
 minus true roster value. At noise level 1.0, disappointment reaches 29.2
 points under equal noise and 36.3 points under player-dependent noise for the
-IP, rising to 79.3 and 100.4 points at level 2.0. Crucially, SA (29.2 and 36.1
-at level 1.0; 79.2 and 100.3 at level 2.0) and GA (29.2 and 36.3; 79.3 and
-100.1) suffer virtually identical disappointment to the exact IP: stopping
-just short of the MILP optimum does not shield a heuristic from selection bias.
-PSO exhibits lower disappointment (24.2 and 29.2 at level 1.0), but only
-because it finds substantially worse rosters on both estimated and true value.
+IP, rising to 79.3 and 100.4 points at level 2.0. SA (29.2 and 36.1 at level
+1.0) and GA (29.2 and 36.3) suffer virtually identical disappointment to the
+exact IP at level 1.0, and the same holds at level 2.0: stopping just short of
+the MILP optimum does not shield a heuristic from selection bias. PSO shows
+lower disappointment (24.2 and 29.2 at level 1.0), but only because it finds
+substantially worse rosters on both estimated and true value.
 
 Finally, Fig.~\ref{fig:misspec} tests whether IP-corrected's gains survive
 inaccurate noise assumptions under player-dependent noise. When noise is known
@@ -551,13 +747,12 @@ noisy: randomly mislabeling 10\% of players cuts the gain roughly in half
 (+4.2 at level 1.0; +13.5 at level 2.0), mislabeling 25\% eliminates nearly
 all of it (+0.2 at level 1.0; +4.9 at level 2.0), and assuming equal noise
 eliminates it almost entirely ($-$0.2 at level 1.0; +1.2 at level 2.0).
-Mis-scaling all standard deviations also carries asymmetric risks: halving the
-assumed noise ($\text{std}\times 0.5$) leaves gains positive but capped (+6.3
-at level 2.0), whereas doubling it ($\text{std}\times 2$) severely harms
-performance at low noise ($-$2.2 at level 0.25 and $-$6.0 at level 0.5) by
-collapsing estimated prior variance $\hat{\tau}_p^2$ to its floor in 30.1\% of
-position groups at level 0.5 and 99.4--100\% at levels 1.0--2.0 (compared with
-18.6\% at level 2.0 under known noise).
+Mis-scaling all standard deviations is also asymmetric: halving the assumed
+noise ($\text{std}\times 0.5$) leaves gains positive but capped (+6.3 at level
+2.0), whereas doubling it ($\text{std}\times 2$) harms performance at low noise
+($-$2.2 at level 0.25 and $-$6.0 at level 0.5) by collapsing the estimated prior
+variance $\hat{\tau}_p^2$ to its floor in 30.1\% of position groups at level 0.5
+and 99.4--100\% at levels 1.0--2.0 (18.6\% at level 2.0 under known noise).
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig3_noise_sweep.pdf}
@@ -577,7 +772,7 @@ the SA and GA curves.}
 \end{figure*}
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig9_wrong_noise_levels.pdf}
+\centering\includegraphics[width=0.92\columnwidth]{fig9_wrong_noise_levels.pdf}
 \caption{True-value gain of shrinkage-corrected IP over the ordinary IP under
 player-dependent noise when assumed noise levels are misscaled or mislabeled.}
 \label{fig:misspec}
@@ -588,31 +783,42 @@ player-dependent noise when assumed noise levels are misscaled or mislabeled.}
 
 \subsection{Search Budget, Runtime and Overlap}          % (Eshwar)
 \label{sec:budget}
-\todo{Gap and actual points against budget; convergence; exact solve time;
-how different the heuristic rosters are.}
+We swept the evaluation budget from 100 to 30{,}000 on every third held-out
+gameweek (22 instances, 5 seeds each) with fixed settings. The gap is the
+shortfall in estimated value relative to the exact IP.
+Fig.~\ref{fig:budget} shows that SA is strongest at small budgets, with a gap of
+27\% at 100 evaluations and 7.3\% at 1{,}000, against 43\% and 14.7\% for GA. GA
+catches up by 3{,}000 to 10{,}000 evaluations, where SA and GA are within 1.4\%
+and 1.1\% of the IP on estimated value. PSO still trails by 13\% at 10{,}000 and
+11\% at 30{,}000. Realized points mostly follow the estimated gap: at 10{,}000
+evaluations SA (63.2) and GA (62.7) match the exact IP (63.1) on these
+gameweeks. From 10{,}000 to 30{,}000 evaluations their actual points slip
+slightly (63.2 to 62.5 and 62.7 to 62.5) while the estimated gap keeps
+shrinking. We do not read this as evidence that stopping early helps, since
+neither value differs clearly from the IP on 22 gameweeks, but it is what the
+optimizer's curse predicts for a search that approaches the maximizer of a noisy
+objective~\eqref{eq:curse}.
+
+Tractability does not explain a preference for heuristics at this size. The
+HiGHS solve, with a proven zero gap, took under 0.1 s on every timed instance
+up to 424 players (mean 0.017 s on the 17 full pools). Fig.~\ref{fig:overlap}
+compares rosters. SA and GA share on average 81\% and 82\% of their 15 players
+with the IP roster and PSO only 48\%, while IP-corrected shares 95\%, so the
+correction changes about one player in twenty. The hindsight Oracle shares only
+13\%, which shows how far the best realized roster lies from anything the
+projections can identify.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig4_budget.pdf}
-\caption{\todo{Gap on projected value and actual points against evaluation
-budget.}}
+\centering\includegraphics[width=0.92\columnwidth]{fig4_budget.pdf}
+\caption{Gap to the IP on projected value (top) and actual roster points
+(bottom) against evaluation budget, on 22 gameweeks with 5 seeds each.}
 \label{fig:budget}
 \end{figure}
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig5_convergence.pdf}
-\caption{\todo{Mean best-so-far gap during search.}}
-\label{fig:convergence}
-\end{figure}
-
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig6_solve_time.pdf}
-\caption{\todo{Exact solve time against player pool size.}}
-\label{fig:time}
-\end{figure}
-
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{fig7_overlap.pdf}
-\caption{\todo{Players shared with the IP roster.}}
+\centering\includegraphics[width=0.92\columnwidth]{fig7_overlap.pdf}
+\caption{Mean share of the 15 selected players that each method has in common
+with the IP roster across the 66 gameweeks.}
 \label{fig:overlap}
 \end{figure}
 
@@ -621,9 +827,49 @@ budget.}}
 % ============================================================================
 \section{Discussion and Limitations}                     % 0.5 page (all)
 \label{sec:discussion}
-\todo{What the results mean for choosing between exact and heuristic methods;
-how far they carry over to the game domain; the caveats listed in RESULTS.md;
-future work.}
+\emph{Choosing between exact and heuristic methods.} In our setting the exact
+IP is the safer default. It is provably optimal on its objective, solves in
+milliseconds, and was never beaten by SA, GA, or PSO in mean true value under
+controlled noise. The two seasons of real data disagree about SA and GA, which
+shows how easily a single evaluation season can support either conclusion;
+pooled, they are indistinguishable from the IP. This echoes Sokol's finding for
+batting orders that near-optimal solutions are as reliable as the exact
+optimum when inputs are uncertain~\cite{sokol}. The optimizer's curse is a
+property of the objective, not of the search: every method that optimizes
+$\hat{v}$ well inherits the same overoptimism, and the one method that is less
+disappointed, PSO, is so only because it finds worse rosters. Effort is better
+spent on the estimates. Shrinkage helps substantially when error varies across
+players, but only when the forecaster knows or can estimate which players are
+noisy.
+
+\emph{Transfer to the game domain.} Our benchmark has a closed-form linear
+objective, so an exact solver applies. In many game settings, team or deck
+quality can only be measured through simulation, where a heuristic is the
+practical option. Our results speak to cases where both are available and
+suggest that estimation error, not search power, bounds out-of-sample quality.
+We did not test a simulation-based objective, so extending the conclusion to
+games remains a hypothesis.
+
+\emph{Limitations.} (i) The corrected IP in the noise study is told each
+player's noise level, so its gains are optimistic. (ii) Player-dependent noise
+is a random half of players at two fixed multipliers, not tied to playing time
+or other real drivers of forecast error, and the ground truth in that study is
+our projection vector. (iii) The shrinkage model assumes normal priors, while
+FPL points are skewed, and the estimated prior variance is often floored at high
+noise; these are the likely, untested reasons the correction slightly hurts under
+equal noise. (iv) The real projection is a simple weighted average that
+overstates high values and understates low ones (Fig.~\ref{fig:projection}).
+(v) PSO's weak result reflects our encoding and tuning ranges, not PSO in
+general. (vi) Tuning was light and used 2022--23, a season that also feeds the
+calibration fit. (vii) We select one roster per gameweek, without captains,
+bench, or transfers, and solve times come from one Windows machine. Confidence
+intervals are not adjusted for multiple comparisons.
+
+\emph{Future work.} Natural next steps are heavy-tailed or heteroscedastic
+priors fitted to real forecast errors, estimating player-level noise from
+minutes and history rather than assuming it, simulation-based objectives in a
+game domain where the exact solver does not apply, and multi-week transfer
+planning.
 
 % ============================================================================
 \section{Conclusion}                                     % 0.25 page (Kyle)
@@ -646,13 +892,7 @@ which players carry higher estimation uncertainty.
 % References and appendix: about 0.75 page
 \appendices
 \section{Member Contributions}
-\todo{State what each person actually did. The proposal's plan is in the
-comments below.}
-% Kyle: formulations, IP baseline, evaluation harness, noise sweep,
-%       introduction and conclusion.
-% Nolan: exact-method review, benchmark and data, classification table.
-% Eshwar: heuristic review, SA, PSO and GA, convergence and budget figures.
-% All: synthesis, table, report assembly, slides.
+Table~\ref{tab:contributions} lists who worked on which part.
 \begin{table}[h]
 \caption{Member contributions}
 \label{tab:contributions}
@@ -662,20 +902,37 @@ comments below.}
 \toprule
 Member & Contribution \\
 \midrule
-Nolan Witt      & \todo{fill in} \\
-Kyle Thomson    & \todo{fill in} \\
-Eshwar Kanikanti & \todo{fill in} \\
-All             & \todo{fill in} \\
+Nolan Witt      & Exact-methods literature review, data set and
+projection pipeline, classification table. \\
+Kyle Thomson    & Problem formulations, IP and shrinkage-corrected IP,
+evaluation harness, real-data and noise experiments, introduction and
+conclusion. \\
+Eshwar Kanikanti & Heuristic literature review, SA, GA, and PSO
+implementations, and budget experiments. \\
+All             & Synthesis of the literature, discussion, report assembly,
+and slides. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\todo{Disclose AI assistance as your course policy requires: which code, notes
-and template material it produced, and how you checked it.}
+\emph{AI assistance disclosure.} Each team member used Claude Code, an AI
+coding assistant from Anthropic, with their own prompts for the part of the
+work they were responsible for. Together this covered the Python code, the
+experiment and figure scripts, the LaTeX tables, and parts of this report's
+text. We checked
+the code with the included tests, which compare the exact solver with brute
+force on small instances and confirm that every solver returns feasible
+rosters, and we checked the reported numbers against the result files that
+the code produces.
 
 \section{Source Code}
-\todo{Say that the commented Python source is in the submitted ZIP, and briefly
-how to run it (see README.md).}
+All Python source is commented and included in the submitted ZIP. Running
+\texttt{pip install -r requirements.txt}, then \texttt{python tests/test\_solvers.py},
+\texttt{python src/experiments.py all}, \texttt{python src/figures.py}, and
+\texttt{python src/tables.py} reproduces every result file, figure, and table
+in this report; the data are downloaded on first use. \texttt{main.ipynb}
+runs the same pipeline in Google Colab, and \texttt{README.md} describes the
+layout.
 
 % ============================================================================
 % Only cited entries appear, numbered in order of first citation.
