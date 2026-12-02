@@ -40,6 +40,14 @@
 \makeatother
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
+% Let figures and tables share pages with text instead of forcing float pages.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+
 \newif\ifshowguide
 \showguidetrue
 \DeclareRobustCommand{\todo}[1]{\ifshowguide\textcolor{red}{[TODO: #1]}\fi}
@@ -809,21 +817,19 @@ correction changes about one player in twenty. The hindsight Oracle shares only
 13\%, which shows how far the best realized roster lies from anything the
 projections can identify.
 
-\begin{figure}[t]
+\begin{figure}[!tb]
 \centering\includegraphics[width=0.92\columnwidth]{fig4_budget.pdf}
 \caption{Gap to the IP on projected value (top) and actual roster points
 (bottom) against evaluation budget, on 22 gameweeks with 5 seeds each.}
 \label{fig:budget}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[!tb]
 \centering\includegraphics[width=0.92\columnwidth]{fig7_overlap.pdf}
 \caption{Mean share of the 15 selected players that each method has in common
 with the IP roster across the 66 gameweeks.}
 \label{fig:overlap}
 \end{figure}
-
-\FloatBarrier
 
 % ============================================================================
 \section{Discussion and Limitations}                     % 0.5 page (all)
@@ -924,13 +930,11 @@ rosters, and we checked the reported numbers against the result files that
 the code produces.
 
 \section{Source Code}
-All Python source is commented and included in the submitted ZIP. Running
-\texttt{pip install -r requirements.txt}, then \texttt{python tests/test\_solvers.py},
-\texttt{python src/experiments.py all}, \texttt{python src/figures.py}, and
-\texttt{python src/tables.py} reproduces every result file, figure, and table
-in this report; the data are downloaded on first use. \texttt{main.ipynb}
-runs the same pipeline in Google Colab, and \texttt{README.md} describes the
-layout.
+All Python source is commented and included in the submitted ZIP. The commands
+in \texttt{README.md} (install the requirements, run the tests, then the
+experiment, figure, and table scripts) reproduce every result file, figure, and
+table in this report; the data are downloaded on first use. The notebook
+\texttt{main.ipynb} runs the same pipeline in Google Colab.
 
 % ============================================================================
 % Only cited entries appear, numbered in order of first citation.
