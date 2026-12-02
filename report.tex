@@ -41,7 +41,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 \newif\ifshowguide
-\showguidefalse
+\showguidetrue
 \DeclareRobustCommand{\todo}[1]{\ifshowguide\textcolor{red}{[TODO: #1]}\fi}
 
 \begin{document}
@@ -271,11 +271,10 @@ week, the lineups beat random lineups in most weeks but had a median finish near
 the 32nd percentile of real entrants, and realized points fell far below
 predictions (187.0 predicted against 95.9 actual in week 13).
 
-In short, the exact studies certify optimality of the model they write down
-and solve it in seconds to minutes. Their risk lies upstream, in coefficients
-that are averages, indices, or forecasts. Only two evaluate lineups on realized
-outcomes, and none separates the loss caused by the estimates from the loss
-caused by the search.
+In short, the exact studies certify optimality of the model they write down,
+but their coefficients are averages, indices, or forecasts. Only two evaluate
+lineups on realized outcomes, and none separates the loss caused by the
+estimates from the loss caused by the search.
 
 \subsection{Heuristic and Stochastic Methods}
 Game studies reach for heuristics because team quality comes from a simulator or
@@ -526,10 +525,11 @@ lines $\hat{a}_p + \hat{b}_p \hat{v}_i$ fitted on prior seasons for real data,
 or empirical-Bayes normal shrinkage~\eqref{eq:shrinkage} in the controlled-noise
 study. An \emph{Oracle} baseline solves the exact IP on the true realized
 values $v$ as a hindsight upper bound. Two lightweight baselines provide lower
-references: \emph{Greedy} repeatedly takes the highest-estimated player that
-still leaves enough budget to fill the remaining slots with the cheapest
-available players, while \emph{Random} samples one player per slot and repairs
-feasibility without inspecting $\hat{v}$.
+references: \emph{Greedy} iteratively selects the highest-estimated-value
+eligible player that leaves enough budget to complete all remaining positional
+and club slots using the cheapest available players, while \emph{Random}
+samples one player uniformly per slot and repairs feasibility using prices and
+club counts only (without inspecting $\hat{v}$).
 
 All three metaheuristics keep a roster as a list of 15 slots, one per quota
 position, and share a \emph{value-blind repair} routine that makes a roster
@@ -634,7 +634,7 @@ Oracle true value, and wall-clock runtime. Paired differences against IP
 ($\text{method} - \text{IP}$) are averaged over seeds and noise draws within
 each gameweek first, and 95\% confidence intervals are computed via 5{,}000
 percentile bootstrap replicates resampling the 66 independent gameweeks
-(unadjusted for multiple comparisons). The search-budget and
+(unadjusted for multiple comparisons). Search-budget, convergence, and
 solve-time scaling sweeps are analyzed in Section~\ref{sec:budget}.
 
 % ============================================================================
@@ -674,7 +674,7 @@ either season in isolation would yield opposite conclusions, whereas
 IP-corrected remains positive in both (+1.3 and +0.3).
 
 \begin{figure}[t]
-\centering\includegraphics[width=0.92\columnwidth]{fig1_projection_error.pdf}
+\centering\includegraphics[width=\columnwidth]{fig1_projection_error.pdf}
 \caption{Mean actual points and middle 50\% interquartile band across 15
 quantile bins of projected points (26{,}547 player-gameweeks, 2023--24 and
 2024--25). High forecasts systematically overpredict actual outcomes.}
@@ -682,7 +682,7 @@ quantile bins of projected points (26{,}547 player-gameweeks, 2023--24 and
 \end{figure}
 
 \begin{figure}[t]
-\centering\includegraphics[width=0.92\columnwidth]{fig2_projected_vs_realized.pdf}
+\centering\includegraphics[width=\columnwidth]{fig2_projected_vs_realized.pdf}
 \caption{Mean projected and realized roster points per gameweek across all 66
 evaluation gameweeks, showing large post-decision disappointment for every
 optimizer.}
@@ -731,12 +731,12 @@ by +1.3 points [1.0, 1.7] at level 0.5, +7.9 [7.1, 8.7] at level 1.0, +16.9
 Fig.~\ref{fig:curse} measures the optimizer's curse directly as estimated
 minus true roster value. At noise level 1.0, disappointment reaches 29.2
 points under equal noise and 36.3 points under player-dependent noise for the
-IP, rising to 79.3 and 100.4 points at level 2.0. SA (29.2 and 36.1 at level
-1.0) and GA (29.2 and 36.3) suffer virtually identical disappointment to the
-exact IP at level 1.0, and the same holds at level 2.0: stopping just short of
-the MILP optimum does not shield a heuristic from selection bias. PSO shows
-lower disappointment (24.2 and 29.2 at level 1.0), but only because it finds
-substantially worse rosters on both estimated and true value.
+IP, rising to 79.3 and 100.4 points at level 2.0. Crucially, SA (29.2 and 36.1
+at level 1.0; 79.2 and 100.3 at level 2.0) and GA (29.2 and 36.3; 79.3 and
+100.1) suffer virtually identical disappointment to the exact IP: stopping
+just short of the MILP optimum does not shield a heuristic from selection bias.
+PSO exhibits lower disappointment (24.2 and 29.2 at level 1.0), but only
+because it finds substantially worse rosters on both estimated and true value.
 
 Finally, Fig.~\ref{fig:misspec} tests whether IP-corrected's gains survive
 inaccurate noise assumptions under player-dependent noise. When noise is known
@@ -747,12 +747,13 @@ noisy: randomly mislabeling 10\% of players cuts the gain roughly in half
 (+4.2 at level 1.0; +13.5 at level 2.0), mislabeling 25\% eliminates nearly
 all of it (+0.2 at level 1.0; +4.9 at level 2.0), and assuming equal noise
 eliminates it almost entirely ($-$0.2 at level 1.0; +1.2 at level 2.0).
-Mis-scaling all standard deviations is also asymmetric: halving the assumed
-noise ($\text{std}\times 0.5$) leaves gains positive but capped (+6.3 at level
-2.0), whereas doubling it ($\text{std}\times 2$) harms performance at low noise
-($-$2.2 at level 0.25 and $-$6.0 at level 0.5) by collapsing the estimated prior
-variance $\hat{\tau}_p^2$ to its floor in 30.1\% of position groups at level 0.5
-and 99.4--100\% at levels 1.0--2.0 (18.6\% at level 2.0 under known noise).
+Mis-scaling all standard deviations also carries asymmetric risks: halving the
+assumed noise ($\text{std}\times 0.5$) leaves gains positive but capped (+6.3
+at level 2.0), whereas doubling it ($\text{std}\times 2$) severely harms
+performance at low noise ($-$2.2 at level 0.25 and $-$6.0 at level 0.5) by
+collapsing estimated prior variance $\hat{\tau}_p^2$ to its floor in 30.1\% of
+position groups at level 0.5 and 99.4--100\% at levels 1.0--2.0 (compared with
+18.6\% at level 2.0 under known noise).
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig3_noise_sweep.pdf}
@@ -772,7 +773,7 @@ the SA and GA curves.}
 \end{figure*}
 
 \begin{figure}[t]
-\centering\includegraphics[width=0.92\columnwidth]{fig9_wrong_noise_levels.pdf}
+\centering\includegraphics[width=\columnwidth]{fig9_wrong_noise_levels.pdf}
 \caption{True-value gain of shrinkage-corrected IP over the ordinary IP under
 player-dependent noise when assumed noise levels are misscaled or mislabeled.}
 \label{fig:misspec}
@@ -842,12 +843,11 @@ spent on the estimates. Shrinkage helps substantially when error varies across
 players, but only when the forecaster knows or can estimate which players are
 noisy.
 
-\emph{Transfer to the game domain.} Our benchmark has a closed-form linear
-objective, so an exact solver applies. In many game settings, team or deck
-quality can only be measured through simulation, where a heuristic is the
-practical option. Our results speak to cases where both are available and
-suggest that estimation error, not search power, bounds out-of-sample quality.
-We did not test a simulation-based objective, so extending the conclusion to
+\emph{Transfer to the game domain.} Our objective is linear, so an exact solver
+applies. In many games, team or deck quality can only be measured through
+simulation, where a heuristic is the practical option. Our results suggest that
+estimation error, not search power, bounds out-of-sample quality when both are
+available; we did not test a simulation-based objective, so extending this to
 games remains a hypothesis.
 
 \emph{Limitations.} (i) The corrected IP in the noise study is told each
@@ -865,11 +865,9 @@ calibration fit. (vii) We select one roster per gameweek, without captains,
 bench, or transfers, and solve times come from one Windows machine. Confidence
 intervals are not adjusted for multiple comparisons.
 
-\emph{Future work.} Natural next steps are heavy-tailed or heteroscedastic
-priors fitted to real forecast errors, estimating player-level noise from
-minutes and history rather than assuming it, simulation-based objectives in a
-game domain where the exact solver does not apply, and multi-week transfer
-planning.
+\emph{Future work.} Natural next steps are priors fitted to real forecast
+errors, estimating player-level noise from minutes and history rather than
+assuming it, simulation-based objectives in games, and multi-week transfers.
 
 % ============================================================================
 \section{Conclusion}                                     % 0.25 page (Kyle)
